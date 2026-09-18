@@ -262,7 +262,7 @@ def make_deck(layers):
                     map_provider="carto", map_style="light", tooltip={"text": "{tip}"})
 
 
-SYMBOL_PX = 17            # nominal symbol size on screen at the fitted zoom
+SYMBOL_PX = 15            # nominal symbol size on screen at the fitted zoom
 
 
 def symbol_size_m():
@@ -271,31 +271,29 @@ def symbol_size_m():
 
 
 def symbols(units, name):
-    """APP-6 style unit symbols drawn as map geometry.
+    """APP-6 style symbols drawn as map geometry.
 
-    Each unit is a dict with xy (local metres), btype, hostile, dead, unseen and tip. The frame
-    carries affiliation and the marks carry type, matching sim.symbols.
+    Each unit is a dict with xy (local metres), btype, hostile, dead, unseen and tip. Teams and
+    above get the affiliation frame and a type mark; a single vehicle gets a platform glyph.
     """
     size = symbol_size_m()
-    frames, marks = [], []
+    shapes, lines = [], []
     for u in units:
         x, y = float(u["xy"][0]), float(u["xy"][1])
         dead, unseen = u.get("dead", False), u.get("unseen", False)
         edge = (DEAD if dead else (HOSTILE if u["hostile"] else FRIEND)) + [110 if unseen else 255]
-        frame, mk = sym_geometry(u["btype"], u["hostile"], size)
-        frames.append({"poly": to_lonlat(np.array([(x + a, y + b) for a, b in frame])).tolist(),
-                       "edge": edge, "fill": [255, 255, 255, 90 if unseen else (200 if dead else 235)],
-                       "tip": u["tip"]})
-        if dead:
-            mk = [sym_strike(size)]
-        for line in mk:
-            marks.append({"path": to_lonlat(np.array([(x + a, y + b) for a, b in line])).tolist(),
-                          "edge": edge, "tip": u["tip"]})
+        fill = [255, 255, 255, 90 if unseen else (200 if dead else 235)]
+        place = lambda pts: to_lonlat(np.array([(x + a, y + b) for a, b in pts])).tolist()
+        outlines, marks = sym_geometry(u["btype"], u["hostile"], size)
+        for poly in outlines:
+            shapes.append({"poly": place(poly), "edge": edge, "fill": fill, "tip": u["tip"]})
+        for line in (marks + [sym_strike(size)] if dead else marks):
+            lines.append({"path": place(line), "edge": edge, "tip": u["tip"]})
     return [
-        pdk.Layer("PolygonLayer", data=frames, id=f"{name}_frame", get_polygon="poly",
+        pdk.Layer("PolygonLayer", data=shapes, id=f"{name}_frame", get_polygon="poly",
                   get_fill_color="fill", get_line_color="edge", stroked=True, filled=True,
                   line_width_min_pixels=2, get_line_width=size * 0.07, pickable=True),
-        pdk.Layer("PathLayer", data=marks, id=f"{name}_mark", get_path="path", get_color="edge",
+        pdk.Layer("PathLayer", data=lines, id=f"{name}_mark", get_path="path", get_color="edge",
                   get_width=size * 0.07, width_min_pixels=2, pickable=True),
     ]
 
@@ -373,13 +371,15 @@ with tab_ground:
     with left:
         armor_shown = coa_a[0]
         routes = scen.routes_xy(armor_shown)
-        path_data = []
+        path_data, blue_start = [], []
         for u, xy in enumerate(routes):
             if (IS_SCOUT[u] and not coa_a[1]) or (IS_INF[u] and armor_shown == "Unsupported"):
                 continue
             col = OLIVE if IS_SCOUT[u] else FRIEND
             path_data.append({"path": to_lonlat(xy).tolist(), "color": col + [170],
                               "tip": f"{B_LABELS[u]} route ({TYPE_NAMES[BTYPE[u]]})"})
+            blue_start.append({"xy": xy[0], "btype": BTYPE[u], "hostile": False,
+                               "tip": f"{B_LABELS[u]} {TYPE_NAMES[BTYPE[u]]}, line of departure"})
         layers = [
             pdk.Layer("PathLayer", data=path_data, id="routes", get_path="path", get_color="color",
                       width_min_pixels=2, pickable=True),
@@ -393,12 +393,17 @@ with tab_ground:
                        "tip": f"{R_LABELS[j]} {TYPE_NAMES[RTYPE[j]]}"
                               f"{', in a building' if scen.r_building[j] else ''}"}
                       for j in range(NR)], "red"),
+            *symbols(blue_start, "blue_start"),
+            labels(np.array([[b["xy"][0], b["xy"][1]] for b in blue_start]),
+                   [b["tip"].split()[0] for b in blue_start], "blue_lbl", FRIEND),
             labels(np.array([[0.0, 0.0]]), ["OBJ"], "obj"),
         ]
         st.pydeck_chart(make_deck(layers), height=620)
-        legend([(FRIEND, "Blue routes (COA A)", "solid"), (OLIVE, "Support-by-fire and OP", "solid"),
+        legend([(((TANK, False), {}), "Tank", "sym"), (((INF, False), {}), "Infantry team", "sym"),
+                (((SCOUT, False), {}), "Scout team", "sym"), (FRIEND, "Blue routes (COA A)", "solid"),
+                (OLIVE, "Support-by-fire and OP", "solid"),
                 (((R_AT, True), {}), "Red anti-tank team", "sym"),
-                (((R_INF, True), {}), "Red infantry", "sym")])
+                (((R_INF, True), {}), "Red infantry team", "sym")])
     with right:
         st.subheader(t.name or t.source)
         st.caption(t.source)

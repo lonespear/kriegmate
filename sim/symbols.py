@@ -51,52 +51,36 @@ def _frame_points(hostile, w, h, pad):
     return [(x0, y0), (w - pad, y0), (w - pad, h - y0), (x0, h - y0)]
 
 
-def _fill_marks(draw, kind, box, colour, width):
-    """The type mark drawn inside the frame."""
-    x0, y0, x1, y1 = box
-    w, h = x1 - x0, y1 - y0
-    inset_x, inset_y = w * 0.16, h * 0.16
-    a, b = (x0 + inset_x, y0 + inset_y), (x1 - inset_x, y1 - inset_y)
-    if kind in ("inf", "ifv"):                      # crossed diagonals
-        draw.line([a, b], fill=colour, width=width)
-        draw.line([(a[0], b[1]), (b[0], a[1])], fill=colour, width=width)
-    if kind in ("tank", "ifv"):                     # armour oval
-        cy = (y0 + y1) / 2
-        ry = h * 0.22
-        draw.ellipse([x0 + w * 0.2, cy - ry, x1 - w * 0.2, cy + ry], outline=colour, width=width)
-    if kind == "scout":                             # single diagonal, recon
-        draw.line([(a[0], b[1]), (b[0], a[1])], fill=colour, width=width)
-    if kind == "at":                                # chevron, anti-tank
-        cx = (x0 + x1) / 2
-        draw.line([(a[0], b[1]), (cx, a[1]), (b[0], b[1])], fill=colour, width=width, joint="curve")
+def _btype_of(kind, hostile):
+    if kind == "at":
+        return R_AT
+    if kind == "inf":
+        return R_INF if hostile else INF
+    return {"tank": TANK, "ifv": IFV, "scout": SCOUT}[kind]
 
 
 def _draw_symbol(name):
-    """One cell, drawn large and shrunk down so the strokes are smooth."""
+    """One legend cell, drawn from the same geometry the map uses so the two always agree."""
     aff, kind, state = name.split("-")
     hostile = aff == "hos"
     size = CELL * SS
     img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     edge = DEAD_RGB if state == "dead" else (HOSTILE_RGB if hostile else FRIEND_RGB)
-    stroke = max(2, int(2.6 * SS))
-    pad = 5 * SS
-
     alpha = 130 if state == "unseen" else 255      # a contact Blue has not seen yet is ghosted
-    pts = _frame_points(hostile, size, size, pad)
+    stroke = max(2, int(2.4 * SS))
+    outlines, lines = geometry(_btype_of(kind, hostile), hostile, size * 0.72)
+
+    def px(pts):                                   # unit metres -> image pixels, y up
+        return [(size / 2 + x, size / 2 - y) for x, y in pts]
+
     fill = (*WHITE, 90) if state == "unseen" else (*WHITE, 235 if state != "dead" else 200)
-    d.polygon(pts, fill=fill, outline=(*edge, alpha), width=stroke)
-
-    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
-    box = (min(xs), min(ys), max(xs), max(ys))
-    if hostile:                                     # keep the mark inside the diamond
-        cx, cy = size / 2, size / 2
-        r = (box[2] - box[0]) / 2 * 0.62
-        box = (cx - r, cy - r, cx + r, cy + r)
-    _fill_marks(d, kind, box, (*edge, alpha), stroke)
-
-    if state == "dead":                             # struck through, inside the frame
-        d.line([(box[0], box[3]), (box[2], box[1])], fill=(*DEAD_RGB, 255), width=stroke)
+    for poly in outlines:
+        d.polygon(px(poly), fill=fill, outline=(*edge, alpha), width=stroke)
+    if state == "dead":
+        lines = lines + [strike(size * 0.5)]
+    for line in lines:
+        d.line(px(line), fill=(*edge, alpha), width=stroke, joint="curve")
     return img.resize((CELL, CELL), Image.LANCZOS)
 
 
@@ -133,13 +117,48 @@ def _unit_marks(kind, hostile):
     return out
 
 
+# A single vehicle is equipment, not a unit, so it carries a platform glyph rather than a framed
+# unit symbol: framed symbols on this map mean team and above.
+PLATFORM = {TANK, IFV}
+
+
+def _platform_glyph(kind):
+    """Side view of one vehicle: (closed outlines, open lines), in the unit square."""
+    if kind == "tank":
+        hull = [(-0.5, -0.16), (0.34, -0.16), (0.34, 0.14), (-0.5, 0.14)]
+        turret = [(-0.16, 0.14), (0.1, 0.14), (0.1, 0.30), (-0.16, 0.30)]
+        return [hull, turret], [[(-0.5, -0.3), (0.34, -0.3)],          # track
+                                [(0.1, 0.22), (0.62, 0.22)]]           # gun
+    hull = [(-0.5, -0.16), (0.26, -0.16), (0.48, 0.0), (0.26, 0.14), (-0.5, 0.14)]
+    return [hull], [[(-0.5, -0.3), (0.3, -0.3)], [(0.0, 0.14), (0.0, 0.3)]]
+
+
+def _team_amplifier(top):
+    """The team / crew amplifier that sits above a framed symbol."""
+    import math
+    r = 0.11
+    cy = top + 0.17
+    ring = [(r * math.cos(a), cy + r * math.sin(a)) for a in [i * math.pi / 6 for i in range(13)]]
+    return [ring, [(-r, cy - r), (r, cy + r)]]
+
+
 def geometry(btype, hostile, size_m):
-    """(frame polygon, mark polylines) in metres around the unit, ready to offset and project."""
+    """Symbol geometry in metres around the unit, ready to offset and project.
+
+    Returns (outlines, lines): closed shapes to fill and stroke, and open polylines to stroke.
+    A team or larger gets the affiliation frame plus its type mark and a team amplifier; a
+    single vehicle gets an unframed platform glyph instead.
+    """
     kind = TYPE_KEY[btype]
     s = size_m
-    frame = [(px * s, py * s) for px, py in _unit_frame(hostile)]
-    marks = [[(px * s, py * s) for px, py in line] for line in _unit_marks(kind, hostile)]
-    return frame, marks
+    scale = lambda pts: [(px * s, py * s) for px, py in pts]
+    if btype in PLATFORM and not hostile:
+        outlines, lines = _platform_glyph(kind)
+        return [scale(o) for o in outlines], [scale(ln) for ln in lines]
+    outlines = [scale(_unit_frame(hostile))]
+    lines = [scale(ln) for ln in _unit_marks(kind, hostile)]
+    lines += [scale(ln) for ln in _team_amplifier(DIAG if hostile else HALF_H)]
+    return outlines, lines
 
 
 def strike(size_m):
