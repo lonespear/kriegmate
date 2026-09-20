@@ -32,6 +32,7 @@ CLASS_RGB = np.array([[229, 231, 218], [249, 248, 241], [150, 176, 126], [178, 1
 ARMOR = {"SBF": "Armor supports by fire", "Maneuver": "Armor maneuvers with infantry",
          "Unsupported": "Armor attacks alone"}
 RED_COA = {"Early": "Engage at maximum range", "Late": "Hold fire until trigger range"}
+DETAIL = {"shooter": "Every shooter", "section": "Sections", "platoon": "Platoons"}
 
 st.markdown("""
 <style>
@@ -165,6 +166,11 @@ with st.sidebar:
     red_coa = st.radio("Fire discipline", list(RED_COA), format_func=RED_COA.get)
     trigger = st.slider("Trigger range (m)", 150, 2000, 600, 50, disabled=red_coa == "Early")
 
+    detail = st.radio("Map detail", list(DETAIL), format_func=DETAIL.get, key="detail",
+                      help="Roll shooters up into their sections or platoons. One symbol then "
+                           "stands for the group, sits at the mean position of its survivors, and "
+                           "is labelled with how many are left.")
+
     st.header("Run")
     n_reps = st.select_slider("Replications per COA", [200, 500, 1000, 2000, 5000], 1000)
     n_plans = st.slider("Red plans sampled", 1, 5, 1,
@@ -265,6 +271,36 @@ def make_deck(layers):
 SYMBOL_PX = 15            # nominal symbol size on screen at the fitted zoom
 
 
+def roll_up(rows, hostile, level):
+    """Aggregate shooters into their sections or platoons for the map.
+
+    Each row is one shooter: idx (its place in the roster), xy, label and the flags the symbol
+    needs. A group sits at the mean position of its surviving members, is destroyed only when
+    all of them are, and is hidden only while none of them has been detected. Returns the rows
+    to draw and, for each shooter, the position its group now occupies, so fire lines still
+    start and end on a symbol.
+    """
+    if level == "shooter":
+        return rows, {row["idx"]: row["xy"] for row in rows}
+    by_idx = {row["idx"]: row for row in rows}
+    out, moved = [], {}
+    for label, btype, echelon, members in COMPANY.groups(level, hostile=hostile):
+        present = [by_idx[i] for i in members if i in by_idx]
+        if not present:
+            continue
+        alive = [m for m in present if not m.get("dead")]
+        xy = np.mean([m["xy"] for m in (alive or present)], axis=0)
+        for m in present:
+            moved[m["idx"]] = xy
+        seen_any = any(not m.get("unseen") for m in (alive or present))
+        supp = sum(bool(m.get("supp")) for m in alive)
+        out.append({"xy": xy, "btype": btype, "hostile": hostile, "echelon": echelon,
+                    "dead": not alive, "unseen": not seen_any, "supp": supp > len(alive) / 2,
+                    "label": f"{label} ({len(alive)}/{len(present)})",
+                    "tip": f"{label}: {len(alive)} of {len(present)} {TYPE_NAMES[btype]} left"})
+    return out, moved
+
+
 def symbol_size_m():
     """Symbol edge in metres, sized so it reads at about SYMBOL_PX at the default view."""
     return 2 * focus_box()[2] / PANE_PX * SYMBOL_PX
@@ -284,7 +320,7 @@ def symbols(units, name):
         edge = (DEAD if dead else (HOSTILE if u["hostile"] else FRIEND)) + [110 if unseen else 255]
         fill = [255, 255, 255, 90 if unseen else (200 if dead else 235)]
         place = lambda pts: to_lonlat(np.array([(x + a, y + b) for a, b in pts])).tolist()
-        outlines, marks = sym_geometry(u["btype"], u["hostile"], size)
+        outlines, marks = sym_geometry(u["btype"], u["hostile"], size, u.get("echelon", "team"))
         for poly in outlines:
             shapes.append({"poly": place(poly), "edge": edge, "fill": fill, "tip": u["tip"]})
         for line in (marks + [sym_strike(size)] if dead else marks):
@@ -296,6 +332,13 @@ def symbols(units, name):
         pdk.Layer("PathLayer", data=lines, id=f"{name}_mark", get_path="path", get_color="edge",
                   get_width=size * 0.07, width_min_pixels=2, pickable=True),
     ]
+
+
+def symbol_labels(rows, name):
+    """Designators beside the symbols, from the rows the symbols were drawn from."""
+    live = [r for r in rows if not r.get("dead")]
+    return labels(np.array([[float(r["xy"][0]), float(r["xy"][1])] for r in live] or [[0.0, 0.0]]),
+                  [r["label"] for r in live] or [""], name, (28, 35, 33))
 
 
 def symbol_img(btype, hostile, **state):
@@ -378,8 +421,16 @@ with tab_ground:
             col = OLIVE if IS_SCOUT[u] else FRIEND
             path_data.append({"path": to_lonlat(xy).tolist(), "color": col + [170],
                               "tip": f"{B_LABELS[u]} route ({TYPE_NAMES[BTYPE[u]]})"})
-            blue_start.append({"xy": xy[0], "btype": BTYPE[u], "hostile": False,
+            blue_start.append({"idx": u, "xy": xy[0], "btype": BTYPE[u], "hostile": False,
+                               "label": B_LABELS[u],
                                "tip": f"{B_LABELS[u]} {TYPE_NAMES[BTYPE[u]]}, line of departure"})
+        red_rows, _ = roll_up(
+            [{"idx": j, "xy": scen.rpos[j], "btype": RTYPE[j], "hostile": True,
+              "label": R_LABELS[j],
+              "tip": f"{R_LABELS[j]} {TYPE_NAMES[RTYPE[j]]}"
+                     f"{', in a building' if scen.r_building[j] else ''}"}
+             for j in range(NR)], True, detail)
+        blue_rows, _ = roll_up(blue_start, False, detail)
         layers = [
             pdk.Layer("PathLayer", data=path_data, id="routes", get_path="path", get_color="color",
                       width_min_pixels=2, pickable=True),
@@ -389,13 +440,10 @@ with tab_ground:
                    ["Observation post"] * len(scen.op_nodes), 30, "op", stroked=True, line_color=OLIVE),
             points(scen.dismount_points(), [255, 255, 255, 220], ["Dismount point"] * 6, 14, "dis",
                    stroked=True, line_color=FRIEND),
-            *symbols([{"xy": scen.rpos[j], "btype": RTYPE[j], "hostile": True,
-                       "tip": f"{R_LABELS[j]} {TYPE_NAMES[RTYPE[j]]}"
-                              f"{', in a building' if scen.r_building[j] else ''}"}
-                      for j in range(NR)], "red"),
-            *symbols(blue_start, "blue_start"),
-            labels(np.array([[b["xy"][0], b["xy"][1]] for b in blue_start]),
-                   [b["tip"].split()[0] for b in blue_start], "blue_lbl", FRIEND),
+            *symbols(red_rows, "red"),
+            symbol_labels(red_rows, "red_lbl"),
+            *symbols(blue_rows, "blue_start"),
+            symbol_labels(blue_rows, "blue_lbl"),
             labels(np.array([[0.0, 0.0]]), ["OBJ"], "obj"),
         ]
         st.pydeck_chart(make_deck(layers), height=620)
@@ -638,37 +686,38 @@ with tab_play:
         for u in np.flatnonzero(present):
             kind = "IFV with infantry" if mounted[u] else TYPE_NAMES[BTYPE[u]]
             status = "destroyed" if not alive_b[u] else ("suppressed" if supp_b[u] else "fighting")
-            blue.append({"xy": xy[u], "btype": IFV if mounted[u] else BTYPE[u], "hostile": False,
-                         "dead": not alive_b[u], "tip": f"{B_LABELS[u]}: {kind}, {status}"})
+            blue.append({"idx": int(u), "xy": xy[u], "btype": IFV if mounted[u] else BTYPE[u],
+                         "hostile": False, "dead": not alive_b[u], "supp": bool(supp_b[u]),
+                         "label": B_LABELS[u], "tip": f"{B_LABELS[u]}: {kind}, {status}"})
         red = []
         for j in range(NR):
             status = "destroyed" if not alive_r[j] else ("suppressed" if supp_r[j] else "fighting")
-            red.append({"xy": scen.rpos[j], "btype": RTYPE[j], "hostile": True,
-                        "dead": not alive_r[j], "unseen": not seen[j],
+            red.append({"idx": j, "xy": scen.rpos[j], "btype": RTYPE[j], "hostile": True,
+                        "dead": not alive_r[j], "unseen": not seen[j], "supp": bool(supp_r[j]),
+                        "label": R_LABELS[j],
                         "tip": f"{R_LABELS[j]}: {TYPE_NAMES[RTYPE[j]]}, {status}"
                                f"{'' if seen[j] or not alive_r[j] else ', not yet detected'}"})
-        rings = [{"pos": to_lonlat(xy[u]).tolist(), "tip": f"{B_LABELS[u]} suppressed"}
-                 for u in np.flatnonzero(present & alive_b & supp_b)]
-        rings += [{"pos": to_lonlat(scen.rpos[j]).tolist(), "tip": f"{R_LABELS[j]} suppressed"}
-                  for j in np.flatnonzero(alive_r & supp_r)]
+        blue, blue_at = roll_up(blue, False, detail)
+        red, red_at = roll_up(red, True, detail)
+        rings = [{"pos": to_lonlat(row["xy"]).tolist(), "tip": f"{row['label']} suppressed"}
+                 for row in blue + red if row.get("supp") and not row.get("dead")]
         shots, impacts = [], []
         for ev in ev_cache[tag].get(i, []):
             if ev[0] != tt:
                 continue
             _, _, side, sh, tg, hit, kill, p, ph = ev
             if side == "F":
-                impacts.append({"pos": to_lonlat(scen.rpos[tg]).tolist(),
+                impacts.append({"pos": to_lonlat(red_at.get(tg, scen.rpos[tg])).tolist(),
                                 "tip": f"Fire mission on {R_LABELS[tg]}{', destroyed' if kill else ''}"})
                 continue
-            a_xy, b_xy = (xy[sh], scen.rpos[tg]) if side == "B" else (scen.rpos[sh], xy[tg])
+            a_xy, b_xy = ((blue_at.get(sh, xy[sh]), red_at.get(tg, scen.rpos[tg])) if side == "B"
+                          else (red_at.get(sh, scen.rpos[sh]), blue_at.get(tg, xy[tg])))
             col = (FRIEND if side == "B" else HOSTILE) + ([255] if kill else [150])
             shots.append({"from": to_lonlat(a_xy).tolist(), "to": to_lonlat(b_xy).tolist(),
                           "color": col, "w": 4 if kill else (2 if hit else 1),
                           "tip": f"P(chosen) {p:.2f}, P(hit) {ph:.2f}"})
-        text = [{"pos": to_lonlat(xy[u]).tolist(), "text": B_LABELS[u], "tip": B_LABELS[u]}
-                for u in np.flatnonzero(present & alive_b)]
-        text += [{"pos": to_lonlat(scen.rpos[j]).tolist(), "text": R_LABELS[j], "tip": R_LABELS[j]}
-                 for j in np.flatnonzero(alive_r)]
+        text = [{"pos": to_lonlat(row["xy"]).tolist(), "text": row["label"], "tip": row["label"]}
+                for row in blue + red if not row.get("dead")]
         return [
             pdk.Layer("ScatterplotLayer", data=impacts, id=f"imp{tag}", get_position="pos", get_radius=55,
                       get_fill_color=FIRES + [120], stroked=True, get_line_color=FIRES,
@@ -678,7 +727,8 @@ with tab_play:
                       pickable=True),
             *symbols(red, f"red{tag}"),
             *symbols(blue, f"blue{tag}"),
-            pdk.Layer("ScatterplotLayer", data=rings, id=f"ring{tag}", get_position="pos", get_radius=42,
+            pdk.Layer("ScatterplotLayer", data=rings, id=f"ring{tag}", get_position="pos",
+                      get_radius=symbol_size_m() * 0.8,
                       filled=False, stroked=True, get_line_color=FIRES, line_width_min_pixels=2),
             pdk.Layer("TextLayer", data=text, id=f"txt{tag}", get_position="pos", get_text="text",
                       get_size=11, get_color=[28, 35, 33], get_pixel_offset=[17, -10],

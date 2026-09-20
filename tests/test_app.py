@@ -29,6 +29,9 @@ def test_app_runs_offline_and_plays():
     play = [b for b in at.button if b.label == "Play"][0]
     play.click().run()
     assert not at.exception, at.exception
+    for level in ("section", "platoon", "shooter"):       # replay rolled up and back down
+        [r for r in at.sidebar.radio if r.label == "Map detail"][0].set_value(level).run()
+        assert not at.exception, (level, at.exception)
 
 
 def test_app_multi_plan_run():

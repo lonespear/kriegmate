@@ -133,31 +133,45 @@ def _platform_glyph(kind):
     return [hull], [[(-0.5, -0.3), (0.3, -0.3)], [(0.0, 0.14), (0.0, 0.3)]]
 
 
-def _team_amplifier(top):
-    """The team / crew amplifier that sits above a framed symbol."""
+# APP-6 echelon amplifiers, above the frame: a slashed circle for a team or crew, then one dot
+# per step up. Only the echelons this model has are listed.
+ECHELON_DOTS = {"squad": 1, "section": 2, "platoon": 3}
+
+
+def _amplifier(top, echelon):
+    """The echelon amplifier that sits above a framed symbol."""
     import math
-    r = 0.11
-    cy = top + 0.17
-    ring = [(r * math.cos(a), cy + r * math.sin(a)) for a in [i * math.pi / 6 for i in range(13)]]
-    return [ring, [(-r, cy - r), (r, cy + r)]]
+    r = 0.1
+    cy = top + 0.18
+    if echelon not in ECHELON_DOTS:                          # team or crew: a slashed circle
+        ring = [(r * math.cos(a), cy + r * math.sin(a)) for a in [i * math.pi / 6 for i in range(13)]]
+        return [ring, [(-r, cy - r), (r, cy + r)]]
+    n = ECHELON_DOTS[echelon]
+    out, step, rd = [], 0.17, 0.045
+    for k in range(n):
+        cx = (k - (n - 1) / 2) * step
+        out.append([(cx + rd * math.cos(a), cy + rd * math.sin(a))
+                    for a in [i * math.pi / 4 for i in range(9)]])
+    return out
 
 
-def geometry(btype, hostile, size_m):
+def geometry(btype, hostile, size_m, echelon="team"):
     """Symbol geometry in metres around the unit, ready to offset and project.
 
     Returns (outlines, lines): closed shapes to fill and stroke, and open polylines to stroke.
-    A team or larger gets the affiliation frame plus its type mark and a team amplifier; a
-    single vehicle gets an unframed platform glyph instead.
+    A team or larger gets the affiliation frame, its type mark and the echelon amplifier; a
+    single vehicle below team level gets an unframed platform glyph instead, because one
+    vehicle is equipment rather than a unit.
     """
     kind = TYPE_KEY[btype]
     s = size_m
     scale = lambda pts: [(px * s, py * s) for px, py in pts]
-    if btype in PLATFORM and not hostile:
+    if btype in PLATFORM and not hostile and echelon == "team":
         outlines, lines = _platform_glyph(kind)
         return [scale(o) for o in outlines], [scale(ln) for ln in lines]
     outlines = [scale(_unit_frame(hostile))]
     lines = [scale(ln) for ln in _unit_marks(kind, hostile)]
-    lines += [scale(ln) for ln in _team_amplifier(DIAG if hostile else HALF_H)]
+    lines += [scale(ln) for ln in _amplifier(DIAG if hostile else HALF_H, echelon)]
     return outlines, lines
 
 

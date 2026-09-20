@@ -64,6 +64,28 @@ class Roster:
             out.append({R_AT: "AT", R_INF: "R"}[ty] + str(counts[ty]))
         return out
 
+    def groups(self, level, hostile=False):
+        """Task organisation for the map: [(label, type, echelon, member indices), ...].
+
+        The roster is a flat list of shooters, so the chain of command is imposed here: like
+        types are taken in order and cut into sections of two, and each type is one platoon.
+        "shooter" returns every unit on its own, which is what the engine actually fights.
+        """
+        types = self.rtype if hostile else self.btype
+        labels = self.r_labels if hostile else self.b_labels
+        names = {TANK: "A", IFV: "A", INF: "1", SCOUT: "Scts", R_AT: "AT", R_INF: "R"}
+        if level == "shooter":
+            return [(labels[i], ty, "team", [i]) for i, ty in enumerate(types)]
+        out = []
+        for ty in dict.fromkeys(types):                       # each type, in roster order
+            idx = [i for i, t in enumerate(types) if t == ty]
+            if level == "platoon" or len(idx) <= 2:
+                out.append((names[ty], ty, "platoon" if len(idx) > 2 else "section", idx))
+                continue
+            for n, i in enumerate(range(0, len(idx), 2), start=1):
+                out.append((f"{names[ty]}/{n}", ty, "section", idx[i:i + 2]))
+        return out
+
     def start_offsets(self, spacing_vehicle=100.0, spacing_foot=100.0):
         """Lateral offsets (m) from the axis of advance at the start line, by group."""
         off = np.zeros(self.nb)
