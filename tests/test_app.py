@@ -17,14 +17,25 @@ def test_app_runs_offline_and_plays():
     assert not at.exception, at.exception
     assert at.session_state.runs is not None
     assert at.session_state.runs["manifest"]["code_version"]
-    at.slider(key="tick").set_value(5).run()
+
+    # One view renders at a time, so each is selected before its widgets are touched.
+    at.segmented_control(key="view").set_value("Results").run()
     assert not at.exception
-    at.segmented_control(key="quick_pick").set_value("A and B split").run()
+    assert at.dataframe[0].value.iloc[0, 0] == "P(Blue win)"
+    toggles = [tg for tg in at.toggle if "Simultaneous" in tg.label]
+    toggles[0].set_value(True).run()
+    assert not at.exception
+
+    at.segmented_control(key="view").set_value("Where losses happen").run()
     assert not at.exception
     at.segmented_control(key="loss_coa").set_value("B").run()
     assert not at.exception
-    toggles = [tg for tg in at.toggle if "Simultaneous" in tg.label]
-    toggles[0].set_value(True).run()
+
+    at.segmented_control(key="view").set_value("Playback").run()
+    assert not at.exception
+    at.slider(key="tick").set_value(5).run()
+    assert not at.exception
+    at.segmented_control(key="quick_pick").set_value("A and B split").run()
     assert not at.exception
     play = [b for b in at.button if b.label == "Play"][0]
     play.click().run()

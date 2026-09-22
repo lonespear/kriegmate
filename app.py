@@ -406,10 +406,14 @@ if scen_error:
 
 runs = st.session_state.runs
 stale = runs is not None and runs["key"] != run_key
-tab_ground, tab_results, tab_losses, tab_play = st.tabs(["Ground", "Results", "Where losses happen", "Playback"])
+# One view at a time, rather than st.tabs: a table or chart built inside a hidden tab is laid out
+# at zero width and never resized when the tab is shown, so the Results view came up blank until
+# the next rerun. Rendering only the selected view also keeps the unseen maps and charts unbuilt.
+VIEWS = ["Ground", "Results", "Where losses happen", "Playback"]
+view = st.segmented_control("View", VIEWS, default="Ground", key="view", label_visibility="collapsed") or "Ground"
 
 # ---------------------------------------------------------------- Ground
-with tab_ground:
+if view == "Ground":
     left, right = st.columns([3, 1.2])
     with left:
         armor_shown = coa_a[0]
@@ -467,19 +471,16 @@ with tab_ground:
         st.caption(f"Relief {t.ground.min():.0f} to {t.ground.max():.0f} m. Grid {t.n} x {t.n} at {t.cell:.0f} m.")
 
 if runs is None:
-    for tab in (tab_results, tab_losses, tab_play):
-        with tab:
-            st.info("Set the two courses of action in the sidebar, then select **Run both COAs**.")
+    if view != "Ground":
+        st.info("Set the two courses of action in the sidebar, then select **Run both COAs**.")
     st.stop()
 
 res, coas, n = runs["res"], runs["coas"], runs["n"]
-if stale:
-    for tab in (tab_results, tab_losses, tab_play):
-        with tab:
-            st.warning("These results come from an earlier setup. Select **Run both COAs** to update them.")
+if stale and view != "Ground":
+    st.warning("These results come from an earlier setup. Select **Run both COAs** to update them.")
 
 # ---------------------------------------------------------------- Results
-with tab_results:
+if view == "Results":
     A, B = res["A"], res["B"]
     st.markdown(f'<p class="coa"><b>A:</b> {coa_label(coas["A"])}<br><b>B:</b> {coa_label(coas["B"])}<br>'
                 f'<b>Red:</b> {RED_COA[runs["red"]].lower()}. {n:,} replications each, shared random numbers.</p>',
@@ -553,7 +554,7 @@ with tab_results:
         st.json(runs.get("manifest", {}))
 
 # ---------------------------------------------------------------- Losses
-with tab_losses:
+if view == "Where losses happen":
     which = st.segmented_control("Course of action", ["A", "B"], default="A", key="loss_coa",
                                  format_func=lambda k: f"COA {k}") or "A"
     r = res[which]
@@ -608,7 +609,7 @@ with tab_losses:
                      column_config={"Rate": st.column_config.NumberColumn(format="%.2f")})
 
 # ---------------------------------------------------------------- Playback
-with tab_play:
+if view == "Playback":
     A, B = res["A"], res["B"]
     nl = min(A.n_log, B.n_log)
     if nl == 0:
