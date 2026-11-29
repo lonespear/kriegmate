@@ -1,0 +1,102 @@
+[
+ {
+  "rung": 1,
+  "param": 0,
+  "width_first": 0.0002765680439889073,
+  "width_last": 0.00026662982537323894,
+  "shrink": 0.9640659185626415,
+  "centre_shift": -2.4921969598183983e-06,
+  "overlap_last_two": 0.9640659185626415,
+  "stable": true
+ },
+ {
+  "rung": 1,
+  "param": 1,
+  "width_first": 0.0006312902175933692,
+  "width_last": 0.00061526487580813,
+  "shrink": 0.9746149372528984,
+  "centre_shift": -7.759473193802695e-06,
+  "overlap_last_two": 0.9746149372528984,
+  "stable": true
+ },
+ {
+  "rung": 1,
+  "param": 2,
+  "width_first": 0.3710004034279999,
+  "width_last": 0.34628033452529283,
+  "shrink": 0.9333691589704579,
+  "centre_shift": -0.006195263506708182,
+  "overlap_last_two": 0.9333691589704579,
+  "stable": true
+ },
+ {
+  "rung": 1,
+  "param": 3,
+  "width_first": 0.27973567269798205,
+  "width_last": 0.27249096559576436,
+  "shrink": 0.9741015972959606,
+  "centre_shift": -0.00045778278794772476,
+  "overlap_last_two": 0.9741015972959606,
+  "stable": true
+ },
+ {
+  "rung": 2,
+  "param": 0,
+  "width_first": 6.231358848725621,
+  "width_last": 6.171240416413467,
+  "shrink": 0.9903522756798947,
+  "centre_shift": -0.0294289349568011,
+  "overlap_last_two": 0.9903522756798947,
+  "stable": true
+ },
+ {
+  "rung": 2,
+  "param": 1,
+  "width_first": 6.799760460342632,
+  "width_last": 6.632308541677315,
+  "shrink": 0.9753738503522403,
+  "centre_shift": -0.03651737657908871,
+  "overlap_last_two": 0.9753738503522403,
+  "stable": true
+ },
+ {
+  "rung": 2,
+  "param": 2,
+  "width_first": 2.0245957486916164,
+  "width_last": 1.9880202248177201,
+  "shrink": 0.9819344064623602,
+  "centre_shift": -0.00183277449204855,
+  "overlap_last_two": 0.9819344064623602,
+  "stable": true
+ },
+ {
+  "rung": 2,
+  "param": 3,
+  "width_first": 2.3586650444523913,
+  "width_last": 2.3190727229524515,
+  "shrink": 0.9832140974857531,
+  "centre_shift": 0.004258070089482979,
+  "overlap_last_two": 0.9832140974857531,
+  "stable": true
+ },
+ {
+  "rung": 2,
+  "param": 4,
+  "width_first": 0.38994194311338776,
+  "width_last": 0.3715273487058418,
+  "shrink": 0.9527760613271824,
+  "centre_shift": 0.00884147659219603,
+  "overlap_last_two": 0.9527760613271824,
+  "stable": true
+ },
+ {
+  "rung": 2,
+  "param": 5,
+  "width_first": 0.3794709662686283,
+  "width_last": 0.3651811788558994,
+  "shrink": 0.9623428702510718,
+  "centre_shift": -0.004814222499811449,
+  "overlap_last_two": 0.9623428702510718,
+  "stable": true
+ }
+]

@@ -1,0 +1,82 @@
+[
+ {
+  "rung": 1,
+  "k": 20,
+  "n_reps": 300,
+  "disc_frac": 0.05,
+  "disc_abs": 0.02,
+  "alpha": 0.05,
+  "n_outputs": 40,
+  "mean_I2": 0.2661958854753232,
+  "rejected": {
+   "bonferroni": 0,
+   "kth": 0,
+   "max3": 0
+  },
+  "rate": {
+   "bonferroni": 0.0,
+   "kth": 0.0,
+   "max3": 0.0
+  }
+ },
+ {
+  "rung": 1,
+  "k": 20,
+  "n_reps": 300,
+  "disc_frac": 0.0,
+  "disc_abs": 0.0,
+  "alpha": 0.05,
+  "n_outputs": 40,
+  "mean_I2": 1.0015612393238607,
+  "rejected": {
+   "bonferroni": 1,
+   "kth": 0,
+   "max3": 3
+  },
+  "rate": {
+   "bonferroni": 0.05,
+   "kth": 0.0,
+   "max3": 0.15
+  }
+ },
+ {
+  "rung": 2,
+  "k": 20,
+  "n_reps": 300,
+  "disc_frac": 0.05,
+  "disc_abs": 0.02,
+  "alpha": 0.05,
+  "n_outputs": 88,
+  "mean_I2": 0.24955104235286674,
+  "rejected": {
+   "bonferroni": 2,
+   "kth": 2,
+   "max3": 2
+  },
+  "rate": {
+   "bonferroni": 0.1,
+   "kth": 0.1,
+   "max3": 0.1
+  }
+ },
+ {
+  "rung": 2,
+  "k": 20,
+  "n_reps": 300,
+  "disc_frac": 0.0,
+  "disc_abs": 0.0,
+  "alpha": 0.05,
+  "n_outputs": 88,
+  "mean_I2": 1.002626150958234,
+  "rejected": {
+   "bonferroni": 2,
+   "kth": 2,
+   "max3": 4
+  },
+  "rate": {
+   "bonferroni": 0.1,
+   "kth": 0.1,
+   "max3": 0.2
+  }
+ }
+]

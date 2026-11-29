@@ -239,15 +239,59 @@ $\hat f(\theta)$ with Monte Carlo variance $\sigma_{\text{mc}}^2(\theta)$ and a 
 variance $\sigma_{\text{disc}}^2$ (the error you tolerate at the best $\theta$),
 $$I(\theta)=\frac{|\hat f(\theta)-z|}{\sqrt{\sigma_{\text{mc}}^2+\sigma_{\text{ref}}^2+\sigma_{\text{disc}}^2}},\qquad
 I_{\max}(\theta)=\max_{\text{outputs}} I(\theta).$$
-$\theta$ is ruled out when $I_{\max}>3$. The threshold is Pukelsheim's three-sigma rule: for any
-unimodal distribution, $P(|X-\mu|>3\sigma)\le 4/81\approx0.05$, so a 3-sigma miss is implausible
-without assuming normality. Waves sample a Latin hypercube (A.14) in the current box, compute
-$I_{\max}$, and refocus the box on the hull of the non-implausible points, never narrowing a side
-below `shrink_floor`. The output is a *region* (NROY), not a point: if several outputs cannot
-distinguish two parameters, the region stays wide in that direction, which is how
-non-identifiability is detected (rung 2's $\lambda$). The discrepancy term is essential; without
-it, as $n\to\infty$ the simulator's own noise vanishes and any imperfect model rules out
-everything.
+**Cutoff when there are many outputs.** At the true $\theta$ the denominator is built so that
+each $I$ is roughly $|Z|$ with $Z\sim\mathcal N(0,1)$. The classical rule, rule out when
+$I_{\max}>3$, is Pukelsheim's three-sigma rule applied to *one* output: for any unimodal
+distribution $P(|X-\mu|>3\sigma)\le 4/81$. Applied to the largest of $n$ outputs it is a multiple
+test, and the truth is thrown out with probability $1-(1-2\Phi(-3))^n$ when the outputs are
+independent: 0.10 for $n=40$ (rung 1 here), 0.18 for $n=72$, 0.21 for $n=88$ (rung 2). The code
+(`implausibility_cutoff`, `rule_statistic`) offers three rules, each a target for the false
+rejection rate $\alpha$ (default 0.05):
+
+- `bonferroni` (default): rule out when $I_{\max}>c_n=\max\{3,\ z_{1-\alpha/(2n)}\}$. By the
+  union bound $P(I_{\max}>c_n)\le\sum_i P(I_i>c_n)\le\alpha$ under *any* dependence between
+  outputs, which matters because several outputs are nearly the same quantity (in the duel,
+  P(win) and Blue's loss fraction coincide). $c_{40}=3.23$, $c_{72}=3.39$, $c_{88}=3.45$. The
+  floor at 3 keeps the rule from being stricter than the single-output convention when $n$ is
+  small.
+- `kth`: rule out when the $k$-th largest $I$ exceeds 3, with $k$ the smallest integer such that
+  $P(\text{Bin}(n,2\Phi(-3))\ge k)\le\alpha$ (Vernon et al. 2010 use the second- or third-largest
+  $I$ for the same reason). Exact for independent outputs, anticonservative when outputs are
+  positively dependent, since a shared shock pushes several $I$ past 3 together.
+- `max3`: the old rule, kept for comparison.
+
+These rates assume the implausibility denominator is right; if $\sigma_{\text{disc}}^2$ is
+generous, $I$ at the truth is smaller than $|Z|$ and every rule rejects less often.
+`truth_rejection` measures the rate directly: it draws $K$ independent sets of simulator runs at
+the true parameters of a synthetic reference, computes every output's $I$ with
+$\sigma_{\text{disc}}=0$, and reports $\overline{I^2}$ (which should be near 1) and the fraction
+of the $K$ that each rule rules out.
+
+Waves sample a Latin hypercube (A.14) in the current box, apply the rule, and refocus the box on
+the hull of the non-implausible points, never narrowing a side below `shrink_floor`. The output
+is a *region* (NROY), not a point: if several outputs cannot distinguish two parameters, the
+region stays wide in that direction, which is how non-identifiability is detected (rung 2's
+$\lambda$). The discrepancy term is essential; without it, as $n\to\infty$ the simulator's own
+noise vanishes and any imperfect model rules out everything.
+
+**An empty region is a finding, not a nuisance.** If no candidate in a wave passes the rule, every
+parameter setting tried is inconsistent with the reference given the stated variances, so either
+the model is missing something or a variance is too small. `history_match` raises
+`NoPlausibleParameters` with the smallest rule statistic reached and the outputs that were worst
+at the best candidate, and `calibrate_ladder.py` writes them to `stopped.json` and stops. (Until
+2026-11-29 the code kept the best 20% and carried on, which turns "nothing fits" into a confident
+answer.)
+
+**Carrying uncertainty up the ladder.** Rung $r$ ends with a pool of not-ruled-out vectors
+$\{\theta_{1:r}^{(j)}\}$, every NROY point of every wave of every rung so far, each a full vector
+over the rungs' free parameters, so correlations found at lower rungs travel with them. At rung
+$r+1$, each candidate $\theta_{r+1}$ is paired with a pool row drawn uniformly, and the
+implausibility is computed for the joint vector; the NROY joint vectors form the next pool. This
+is history matching of the joint parameter with the lower-rung parameters' prior replaced by the
+lower rungs' NROY set. The old ladder fixed the lower rungs at the centre of their final box,
+which treats them as known exactly and lets the upper rung absorb any error in them. The best
+single point, used where one is needed (the app, `state.P`), is the pool row with the smallest
+rule statistic; the pool's range per parameter is recorded in `state.fixed`.
 </details>
 
 <details>
@@ -269,7 +313,8 @@ Monte Carlo estimate of the terrain's intervisibility function at two ranges.
 <details>
 <summary><b>A.15 Held-out coverage and the error-trend test</b> (<code>calibrate.coverage_report</code>, <code>error_trend</code>)</summary>
 
-For each held-out output $z$, draw $\theta^{(1..K)}$ uniformly from the final NROY box, simulate,
+For each held-out output $z$, draw $\theta^{(1..K)}$ uniformly from the final pool of
+not-ruled-out vectors (from the final NROY box only if no pool was kept), simulate,
 and form predictive samples $y^{(k)}\sim\mathcal N\big(\hat f(\theta^{(k)}),\ \sigma_{\text{mc}}^2+\sigma_{\text{ref}}^2\big)$;
 the central $90\%$ interval of $\{y^{(k)}\}$ is the prediction interval and coverage is the share
 of held-out $z$ inside it. The composition (parameter uncertainty $\times$ simulation noise

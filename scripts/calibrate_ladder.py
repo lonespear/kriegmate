@@ -6,9 +6,13 @@ Replace it with a TableReference (CSV of observed outcomes) when real reference 
 
 Usage:
   python scripts/calibrate_ladder.py --rungs 1 2 --terrains 6 --reps 300 --design 40 --waves 2
+  python scripts/calibrate_ladder.py --rungs 1 2 --truth-check 20     # also test the cutoff rule
   python scripts/calibrate_ladder.py --reference data/reference.csv --rungs 1 2 3
-Outputs go to runs/<timestamp>/ : state.json (calibrated P and NROY ranges), stability.json,
-coverage.json, error_trend.json, manifest.json, and the terrain library index.
+Outputs go to runs/<timestamp>/ : state.json (best point, ranges and the pool of not-ruled-out
+vectors), stability.json, coverage.json, error_trend.json, recovery.json and truth_check.json
+(synthetic reference only), manifest.json, and the terrain library index. If a rung rules out
+every candidate the climb stops, stopped.json names the outputs nothing could match, and the
+script exits with status 2.
 """
 import argparse
 import datetime as dt
@@ -19,8 +23,9 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from sim.calibrate import (SyntheticReference, TableReference, coverage_report, error_trend,  # noqa: E402
-                           run_ladder, save_state, stability_report)
+from sim.calibrate import (CUTOFF_RULES, NoPlausibleParameters, SyntheticReference,  # noqa: E402
+                           TableReference, coverage_report, error_trend,
+                           run_ladder, save_state, stability_report, truth_rejection)
 from sim.descriptors import TerrainLibrary, select_terrains, synthetic_design               # noqa: E402
 from sim.manifest import make_manifest, save_manifest                                          # noqa: E402
 from sim.units import default_params, RUNG_ROSTERS                                            # noqa: E402
@@ -41,6 +46,20 @@ def main():
     ap.add_argument("--half", type=float, default=1500.0)
     ap.add_argument("--reference", default=None, help="CSV of reference outcomes; default synthetic")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--rule", choices=CUTOFF_RULES, default="bonferroni",
+                    help="how a parameter point is ruled out (see sim/calibrate.py)")
+    ap.add_argument("--alpha", type=float, default=0.05,
+                    help="largest acceptable chance of ruling out the true parameters at one point")
+    ap.add_argument("--disc-frac", type=float, default=0.05)
+    ap.add_argument("--disc-abs", type=float, default=0.02)
+    ap.add_argument("--truth-check", type=int, default=0,
+                    help="synthetic reference only: evaluate the truth this many times per rung and "
+                         "count how often each rule rules it out")
+    ap.add_argument("--truth-only", action="store_true", help="run the truth check and stop")
+    ap.add_argument("--truth-fresh-ref", action="store_true",
+                    help="draw a new synthetic reference for every truth check (the marginal rate)")
+    ap.add_argument("--truth-disc", choices=["both", "default", "none"], default="both",
+                    help="discrepancy tolerance(s) to use in the truth check")
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
 
@@ -81,19 +100,53 @@ def main():
         truth = {s.name: v for r in a.rungs for s, v in zip(FREE[r], TRUE_THETA[r])}
         log("synthetic reference with hidden truth: " + json.dumps(truth))
 
-    # 3. climb
-    state = run_ladder(a.rungs, train, reference, specs, n_reps=a.reps, m=a.design, waves=a.waves,
-                       seed=a.seed, log=log, half=a.half)
+    # 3. where the truth is known, check the cutoff rule first
+    if truth and a.truth_check:
+        checks = []
+        for r in a.rungs:
+            discs = {"both": [(a.disc_frac, a.disc_abs), (0.0, 0.0)], "default": [(a.disc_frac, a.disc_abs)],
+                     "none": [(0.0, 0.0)]}[a.truth_disc]
+            for df, dab in discs:
+                checks.append(truth_rejection(P_true, r, train, reference, n_reps=a.reps, k=a.truth_check,
+                                              seed=a.seed, half=a.half, disc_frac=df, disc_abs=dab,
+                                              alpha=a.alpha, log=log, fresh_reference=a.truth_fresh_ref))
+        json.dump(checks, open(os.path.join(out, "truth_check.json"), "w"), indent=1)
+        if a.truth_only:
+            log(f"wrote {out}")
+            return
+
+    # 4. climb; a rung that rules out every candidate stops the climb
+    try:
+        state = run_ladder(a.rungs, train, reference, specs, n_reps=a.reps, m=a.design, waves=a.waves,
+                           seed=a.seed, log=log, half=a.half, rule=a.rule, alpha=a.alpha,
+                           disc_frac=a.disc_frac, disc_abs=a.disc_abs)
+    except NoPlausibleParameters as e:
+        log(f"STOPPED: {e}")
+        json.dump(dict(rung=e.rung, wave=e.wave, n_points=e.n_points, min_stat=e.min_stat,
+                       cutoff=e.cutoff, worst_outputs=e.worst_outputs),
+                  open(os.path.join(out, "stopped.json"), "w"), indent=1)
+        log_f.close()
+        sys.exit(2)
     save_state(state, os.path.join(out, "state.json"))
 
-    # 4. diagnostics
+    # 5. diagnostics
     stab = stability_report(state.waves)
     json.dump(stab, open(os.path.join(out, "stability.json"), "w"), indent=1, default=float)
     if truth:
-        log("NROY ranges vs truth:")
-        for name, (lo, hi) in state.fixed.items():
+        log(f"Pool of {len(state.pool)} not-ruled-out vectors vs truth (range, middle 90%, prior):")
+        recov = []
+        for j, name in enumerate(state.names):
+            col = state.pool[:, j]
+            lo, hi = col.min(), col.max()
+            q05, q95 = np.quantile(col, [0.05, 0.95])
+            spec = next(s for r in a.rungs for s in FREE[r] if s.name == name)
             inside = lo <= truth[name] <= hi
-            log(f"  {name:16s} [{lo:.4g}, {hi:.4g}]  truth {truth[name]:.4g}  {'inside' if inside else 'OUTSIDE'}")
+            recov.append(dict(name=name, truth=truth[name], lo=float(lo), hi=float(hi), q05=float(q05),
+                              q95=float(q95), prior=[spec.lo, spec.hi], inside=bool(inside),
+                              unit_width=spec.value_to_unit(hi) - spec.value_to_unit(lo)))
+            log(f"  {name:16s} [{lo:.4g}, {hi:.4g}]  90% [{q05:.4g}, {q95:.4g}]  prior [{spec.lo:.4g}, {spec.hi:.4g}]"
+                f"  truth {truth[name]:.4g}  {'inside' if inside else 'OUTSIDE'}")
+        json.dump(recov, open(os.path.join(out, "recovery.json"), "w"), indent=1)
     if hold:
         rows, cov = coverage_report(state, {r: FREE[r] for r in a.rungs}, hold,
                                     {r: rung_vignettes(r, a.half) for r in a.rungs}, reference,
@@ -106,7 +159,8 @@ def main():
             " -> " + ", ".join(f"{t['metric']}~{t['descriptor']}" for t in flagged) if flagged else ""))
     t0 = next(iter(train.values()))
     save_manifest(make_manifest(state.P, a.seed, t0, RUNG_ROSTERS[a.rungs[-1]],
-                                extra=dict(rungs=a.rungs, reps=a.reps, design=a.design, waves=a.waves,
+                                extra=dict(rungs=a.rungs, reps=a.reps, design=a.design, waves=a.waves, rule=a.rule,
+                                           alpha=a.alpha, disc_frac=a.disc_frac, disc_abs=a.disc_abs,
                                            terrains=lib.entries())),
                   os.path.join(out, "manifest.json"))
     log(f"wrote {out}")

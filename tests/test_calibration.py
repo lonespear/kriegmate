@@ -70,3 +70,96 @@ def test_metamodel_and_sobol_on_known_function():
     mm = fit_metamodel(U, y, np.full(len(y), 1e-6))
     si = sobol_indices(mm, 3, N=1024)
     assert si["ST"][0] > 0.9 and si["ST"][2] < 0.05
+
+
+# ---------------------------------------------------------------- cutoff rule, ladder carry-over, stop
+def test_cutoff_rule_controls_false_rejection_of_the_truth():
+    """At the true parameters each implausibility is about |N(0, 1)|. With 72 outputs the old rule
+    (max > 3) rules the truth out about 18% of the time; both new rules hold it near 5%, and the
+    Bonferroni rule still does when outputs come in identical pairs (as p_win and blue_loss_frac
+    do in the duel)."""
+    from sim.calibrate import implausibility_cutoff, rule_statistic
+    assert implausibility_cutoff(72, "max3") == (1, 3.0)
+    k, c = implausibility_cutoff(72, "bonferroni")
+    assert k == 1 and 3.35 < c < 3.45
+    assert implausibility_cutoff(72, "kth") == (2, 3.0)
+    assert implausibility_cutoff(10, "bonferroni") == (1, 3.0)      # never stricter than 3 sigma
+    rng = np.random.default_rng(0)
+    Z = np.abs(rng.standard_normal((20000, 72)))
+    rate = {r: np.mean([not rule_statistic(z, r)[2] for z in Z]) for r in ("max3", "bonferroni", "kth")}
+    assert 0.15 < rate["max3"] < 0.21
+    assert rate["bonferroni"] <= 0.055 and rate["kth"] <= 0.055
+    Zd = np.repeat(Z[:, :36], 2, axis=1)                                  # 36 duplicated pairs
+    assert np.mean([not rule_statistic(z, "bonferroni")[2] for z in Zd]) <= 0.055
+
+
+class _ImpossibleReference:
+    """A reference no parameter setting can reach (a win rate above 1)."""
+    def outcomes(self, terrain_key, terrain, vig):
+        return {"p_win": 1.5}, {"p_win": 1e-6}
+
+
+def test_empty_nroy_stops_the_climb_and_names_the_output():
+    import pytest
+    from sim.calibrate import NoPlausibleParameters
+    t = synthetic_terrain(half=1500.0, seed=0)
+    with pytest.raises(NoPlausibleParameters) as e:
+        history_match(1, FREE[1], default_params(), {"t": t}, rung_vignettes(1), _ImpossibleReference(),
+                      n_reps=40, m=4, waves=2, seed=0, log=lambda *_: None)
+    assert e.value.rung == 1 and e.value.wave == 1
+    assert e.value.worst_outputs[0]["metric"] == "p_win"
+
+
+class _VagueReference:
+    """A reference every parameter setting matches (huge variance), to test the bookkeeping."""
+    def outcomes(self, terrain_key, terrain, vig):
+        return {"minutes": 10.0}, {"minutes": 1e6}
+
+
+def test_lower_rung_pool_is_carried_up_not_a_single_point():
+    from sim.calibrate import pool_from_waves
+    t = synthetic_terrain(half=1500.0, seed=0)
+    lower_names = [s.name for s in FREE[1]]
+    lower = np.array([[2.0e-4, 4e-4, 0.6, 0.4], [6.0e-4, 1e-3, 0.8, 0.7]])
+    ws = history_match(2, FREE[2], default_params(), {"t": t}, rung_vignettes(2)[:1], _VagueReference(),
+                       n_reps=20, m=6, waves=1, seed=3, log=lambda *_: None, carry=(lower_names, lower))
+    w = ws[0]
+    assert w.nroy.all() and w.lower.shape == (6, 4)
+    assert all(any(np.array_equal(r, row) for row in lower) for r in w.lower)
+    assert len({tuple(r) for r in w.lower}) == 2                          # both lower rows were used
+    names, pool, stats = pool_from_waves(ws, lower_names, FREE[2])
+    assert names == lower_names + [s.name for s in FREE[2]] and pool.shape == (6, 10)
+    assert np.array_equal(pool[:, :4], w.lower) and np.array_equal(pool[:, 4:], w.thetas)
+
+
+def test_run_vignette_accepts_sequence_seeds():
+    """History matching now seeds each run with (seed, wave, point) entropy, so points in different
+    waves can never share a seed; an int seed still gives the same runs as before."""
+    t = synthetic_terrain(half=1500.0, seed=0)
+    vig = rung_vignettes(1)[0]
+    a = run_vignette(t, vig, default_params(), 60, seed=5)
+    b = run_vignette(t, vig, default_params(), 60, seed=[5])
+    c = run_vignette(t, vig, default_params(), 60, seed=[5, 0, 0])
+    assert np.array_equal(a.win, b.win) and not np.array_equal(a.minutes, c.minutes)
+
+
+def test_truth_check_can_draw_a_fresh_reference_each_time():
+    """The truth check scores the true parameters against the reference. With one fixed reference
+    draw the rate it measures is conditional on that draw; fresh_reference draws a new synthetic
+    reference for every check, which is the rate alpha refers to."""
+    from sim.calibrate import SyntheticReference, truth_rejection
+    t = {"t": synthetic_terrain(half=1500.0, seed=0)}
+    ref = SyntheticReference(default_params(), n=60, seed=5, n_plans=1)
+    seen = []
+
+    class Spy(SyntheticReference):
+        def outcomes(self, *a):
+            z, zv = super().outcomes(*a)
+            seen.append((tuple(np.atleast_1d(self.seed)), z.get("p_win")))
+            return z, zv
+
+    spy = Spy(ref.P, n=ref.n, seed=ref.seed, n_plans=ref.n_plans)
+    out = truth_rejection(spy.P, 1, t, spy, n_reps=40, k=2, n_plans=1, disc_frac=0.0, disc_abs=0.0,
+                          log=lambda *_: None, fresh_reference=True)
+    assert out["fresh_reference"] and out["n_outputs"] > 0
+    assert len({s for s, _ in seen}) == 3      # the original draw, then one new one per check

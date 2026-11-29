@@ -1,0 +1,1878 @@
+{
+ "script": "scripts/cell_size.py",
+ "args": {
+  "terrains": [
+   4,
+   11,
+   12,
+   13,
+   14,
+   15
+  ],
+  "cells": [
+   25.0,
+   12.5,
+   6.25,
+   3.125
+  ],
+  "reps": 2000,
+  "plans": 0,
+  "sample": "both",
+  "temperature": 0.5,
+  "pin": true,
+  "tick": 7.5,
+  "seed": 1,
+  "jobs": 3,
+  "out": "/home/user/runs_wip/cell_size_pinned.json"
+ },
+ "per_run": [
+  {
+   "created": "2026-11-29T19:15:03+00:00",
+   "code_version": "git:f0f5e96+dirty",
+   "dirty_source": [
+    "data/demo_terrain_12p5m.npz",
+    "scripts/calibrate_ladder.py",
+    "sim/calibrate.py",
+    "sim/terrain.py",
+    "sim/vignettes.py"
+   ],
+   "params_hash": "6dc2387fb8f9",
+   "seed": [
+    1
+   ],
+   "roster": "company",
+   "roster_blue": [
+    0,
+    0,
+    0,
+    0,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    3,
+    3
+   ],
+   "roster_red": [
+    4,
+    4,
+    4,
+    4,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "terrain": {
+    "source": "Synthetic",
+    "name": "Synthetic valley (offline)",
+    "lat0": 0.0,
+    "lon0": 0.0,
+    "half": 2000.0,
+    "cell": 25.0,
+    "fetched_at": "",
+    "surface_hash": "83ac2425b042",
+    "terrain_hash": "bbf2420bc2c20d6086c71d1c803c097ef25f9b930bf2ddb346cbdf14a7db8190"
+   },
+   "versions": {
+    "python": "3.13.18",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1"
+   },
+   "scenario": {
+    "bearing_deg": 90.0,
+    "start_dist": 1700.0,
+    "sbf_min": 900.0,
+    "sbf_max": 1400.0,
+    "op_min": 1000.0,
+    "op_max": 1500.0,
+    "dismount_dist": 450.0,
+    "red_radius": 300.0,
+    "danger_close": 250.0,
+    "max_minutes": 60.0
+   },
+   "terrain_seed": 4,
+   "cell": 25.0,
+   "plans": 0,
+   "sample": "both",
+   "temperature": 0.5,
+   "pinned_to_cell": 25.0,
+   "tick_s": 7.5
+  },
+  {
+   "created": "2026-11-29T19:15:02+00:00",
+   "code_version": "git:f0f5e96+dirty",
+   "dirty_source": [
+    "data/demo_terrain_12p5m.npz",
+    "scripts/calibrate_ladder.py",
+    "sim/calibrate.py",
+    "sim/terrain.py",
+    "sim/vignettes.py"
+   ],
+   "params_hash": "6dc2387fb8f9",
+   "seed": [
+    1
+   ],
+   "roster": "company",
+   "roster_blue": [
+    0,
+    0,
+    0,
+    0,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    3,
+    3
+   ],
+   "roster_red": [
+    4,
+    4,
+    4,
+    4,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "terrain": {
+    "source": "Synthetic",
+    "name": "Synthetic valley (offline)",
+    "lat0": 0.0,
+    "lon0": 0.0,
+    "half": 2000.0,
+    "cell": 12.5,
+    "fetched_at": "",
+    "surface_hash": "eb7d0fe23a1d",
+    "terrain_hash": "b555a92c38c8994cfc03ee2b84c6920ba0f642cf247373633efb0f3d0d25d2e0"
+   },
+   "versions": {
+    "python": "3.13.18",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1"
+   },
+   "scenario": {
+    "bearing_deg": 90.0,
+    "start_dist": 1700.0,
+    "sbf_min": 900.0,
+    "sbf_max": 1400.0,
+    "op_min": 1000.0,
+    "op_max": 1500.0,
+    "dismount_dist": 450.0,
+    "red_radius": 300.0,
+    "danger_close": 250.0,
+    "max_minutes": 60.0
+   },
+   "terrain_seed": 4,
+   "cell": 12.5,
+   "plans": 0,
+   "sample": "both",
+   "temperature": 0.5,
+   "pinned_to_cell": 25.0,
+   "tick_s": 7.5
+  },
+  {
+   "created": "2026-11-29T19:15:09+00:00",
+   "code_version": "git:f0f5e96+dirty",
+   "dirty_source": [
+    "data/demo_terrain_12p5m.npz",
+    "scripts/calibrate_ladder.py",
+    "sim/calibrate.py",
+    "sim/terrain.py",
+    "sim/vignettes.py"
+   ],
+   "params_hash": "6dc2387fb8f9",
+   "seed": [
+    1
+   ],
+   "roster": "company",
+   "roster_blue": [
+    0,
+    0,
+    0,
+    0,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    3,
+    3
+   ],
+   "roster_red": [
+    4,
+    4,
+    4,
+    4,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "terrain": {
+    "source": "Synthetic",
+    "name": "Synthetic valley (offline)",
+    "lat0": 0.0,
+    "lon0": 0.0,
+    "half": 2000.0,
+    "cell": 6.25,
+    "fetched_at": "",
+    "surface_hash": "31e06ea64c34",
+    "terrain_hash": "567c380f0b2e6c199620ff543fb34a484462a3e46cb9f96e8acb11e362df3230"
+   },
+   "versions": {
+    "python": "3.13.18",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1"
+   },
+   "scenario": {
+    "bearing_deg": 90.0,
+    "start_dist": 1700.0,
+    "sbf_min": 900.0,
+    "sbf_max": 1400.0,
+    "op_min": 1000.0,
+    "op_max": 1500.0,
+    "dismount_dist": 450.0,
+    "red_radius": 300.0,
+    "danger_close": 250.0,
+    "max_minutes": 60.0
+   },
+   "terrain_seed": 4,
+   "cell": 6.25,
+   "plans": 0,
+   "sample": "both",
+   "temperature": 0.5,
+   "pinned_to_cell": 25.0,
+   "tick_s": 7.5
+  },
+  {
+   "created": "2026-11-29T19:15:37+00:00",
+   "code_version": "git:f0f5e96+dirty",
+   "dirty_source": [
+    "data/demo_terrain_12p5m.npz",
+    "scripts/calibrate_ladder.py",
+    "sim/calibrate.py",
+    "sim/terrain.py",
+    "sim/vignettes.py"
+   ],
+   "params_hash": "6dc2387fb8f9",
+   "seed": [
+    1
+   ],
+   "roster": "company",
+   "roster_blue": [
+    0,
+    0,
+    0,
+    0,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    3,
+    3
+   ],
+   "roster_red": [
+    4,
+    4,
+    4,
+    4,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "terrain": {
+    "source": "Synthetic",
+    "name": "Synthetic valley (offline)",
+    "lat0": 0.0,
+    "lon0": 0.0,
+    "half": 2000.0,
+    "cell": 3.125,
+    "fetched_at": "",
+    "surface_hash": "5cf737b81907",
+    "terrain_hash": "fea71f2d6b11c12d74b822980714685dc6ea6c635d418caced0b67d17724e808"
+   },
+   "versions": {
+    "python": "3.13.18",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1"
+   },
+   "scenario": {
+    "bearing_deg": 90.0,
+    "start_dist": 1700.0,
+    "sbf_min": 900.0,
+    "sbf_max": 1400.0,
+    "op_min": 1000.0,
+    "op_max": 1500.0,
+    "dismount_dist": 450.0,
+    "red_radius": 300.0,
+    "danger_close": 250.0,
+    "max_minutes": 60.0
+   },
+   "terrain_seed": 4,
+   "cell": 3.125,
+   "plans": 0,
+   "sample": "both",
+   "temperature": 0.5,
+   "pinned_to_cell": 25.0,
+   "tick_s": 7.5
+  },
+  {
+   "created": "2026-11-29T19:15:14+00:00",
+   "code_version": "git:f0f5e96+dirty",
+   "dirty_source": [
+    "data/demo_terrain_12p5m.npz",
+    "scripts/calibrate_ladder.py",
+    "sim/calibrate.py",
+    "sim/terrain.py",
+    "sim/vignettes.py"
+   ],
+   "params_hash": "6dc2387fb8f9",
+   "seed": [
+    1
+   ],
+   "roster": "company",
+   "roster_blue": [
+    0,
+    0,
+    0,
+    0,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    3,
+    3
+   ],
+   "roster_red": [
+    4,
+    4,
+    4,
+    4,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "terrain": {
+    "source": "Synthetic",
+    "name": "Synthetic valley (offline)",
+    "lat0": 0.0,
+    "lon0": 0.0,
+    "half": 2000.0,
+    "cell": 25.0,
+    "fetched_at": "",
+    "surface_hash": "c48094045963",
+    "terrain_hash": "d7ad80a0c12d4b8fc7f1d7f17856b21e298efe03734f48989ee385ecd339d09a"
+   },
+   "versions": {
+    "python": "3.13.18",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1"
+   },
+   "scenario": {
+    "bearing_deg": 90.0,
+    "start_dist": 1700.0,
+    "sbf_min": 900.0,
+    "sbf_max": 1400.0,
+    "op_min": 1000.0,
+    "op_max": 1500.0,
+    "dismount_dist": 450.0,
+    "red_radius": 300.0,
+    "danger_close": 250.0,
+    "max_minutes": 60.0
+   },
+   "terrain_seed": 11,
+   "cell": 25.0,
+   "plans": 0,
+   "sample": "both",
+   "temperature": 0.5,
+   "pinned_to_cell": 25.0,
+   "tick_s": 7.5
+  },
+  {
+   "created": "2026-11-29T19:15:20+00:00",
+   "code_version": "git:f0f5e96+dirty",
+   "dirty_source": [
+    "data/demo_terrain_12p5m.npz",
+    "scripts/calibrate_ladder.py",
+    "sim/calibrate.py",
+    "sim/terrain.py",
+    "sim/vignettes.py"
+   ],
+   "params_hash": "6dc2387fb8f9",
+   "seed": [
+    1
+   ],
+   "roster": "company",
+   "roster_blue": [
+    0,
+    0,
+    0,
+    0,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    3,
+    3
+   ],
+   "roster_red": [
+    4,
+    4,
+    4,
+    4,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "terrain": {
+    "source": "Synthetic",
+    "name": "Synthetic valley (offline)",
+    "lat0": 0.0,
+    "lon0": 0.0,
+    "half": 2000.0,
+    "cell": 12.5,
+    "fetched_at": "",
+    "surface_hash": "1acd7a540f0a",
+    "terrain_hash": "07826cbc385e6d6bb5ac5a7198a3769cc1f233ec0db5fe35e7ddf27abaa341f6"
+   },
+   "versions": {
+    "python": "3.13.18",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1"
+   },
+   "scenario": {
+    "bearing_deg": 90.0,
+    "start_dist": 1700.0,
+    "sbf_min": 900.0,
+    "sbf_max": 1400.0,
+    "op_min": 1000.0,
+    "op_max": 1500.0,
+    "dismount_dist": 450.0,
+    "red_radius": 300.0,
+    "danger_close": 250.0,
+    "max_minutes": 60.0
+   },
+   "terrain_seed": 11,
+   "cell": 12.5,
+   "plans": 0,
+   "sample": "both",
+   "temperature": 0.5,
+   "pinned_to_cell": 25.0,
+   "tick_s": 7.5
+  },
+  {
+   "created": "2026-11-29T19:15:28+00:00",
+   "code_version": "git:f0f5e96+dirty",
+   "dirty_source": [
+    "data/demo_terrain_12p5m.npz",
+    "scripts/calibrate_ladder.py",
+    "sim/calibrate.py",
+    "sim/terrain.py",
+    "sim/vignettes.py"
+   ],
+   "params_hash": "6dc2387fb8f9",
+   "seed": [
+    1
+   ],
+   "roster": "company",
+   "roster_blue": [
+    0,
+    0,
+    0,
+    0,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    3,
+    3
+   ],
+   "roster_red": [
+    4,
+    4,
+    4,
+    4,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "terrain": {
+    "source": "Synthetic",
+    "name": "Synthetic valley (offline)",
+    "lat0": 0.0,
+    "lon0": 0.0,
+    "half": 2000.0,
+    "cell": 6.25,
+    "fetched_at": "",
+    "surface_hash": "118f6be17f7d",
+    "terrain_hash": "c78c776e9d6b5349968d19ffed09d7aeb2a0cacb62b504ba5a723ebb6ba492ca"
+   },
+   "versions": {
+    "python": "3.13.18",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1"
+   },
+   "scenario": {
+    "bearing_deg": 90.0,
+    "start_dist": 1700.0,
+    "sbf_min": 900.0,
+    "sbf_max": 1400.0,
+    "op_min": 1000.0,
+    "op_max": 1500.0,
+    "dismount_dist": 450.0,
+    "red_radius": 300.0,
+    "danger_close": 250.0,
+    "max_minutes": 60.0
+   },
+   "terrain_seed": 11,
+   "cell": 6.25,
+   "plans": 0,
+   "sample": "both",
+   "temperature": 0.5,
+   "pinned_to_cell": 25.0,
+   "tick_s": 7.5
+  },
+  {
+   "created": "2026-11-29T19:15:57+00:00",
+   "code_version": "git:f0f5e96+dirty",
+   "dirty_source": [
+    "data/demo_terrain_12p5m.npz",
+    "scripts/calibrate_ladder.py",
+    "sim/calibrate.py",
+    "sim/terrain.py",
+    "sim/vignettes.py"
+   ],
+   "params_hash": "6dc2387fb8f9",
+   "seed": [
+    1
+   ],
+   "roster": "company",
+   "roster_blue": [
+    0,
+    0,
+    0,
+    0,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    3,
+    3
+   ],
+   "roster_red": [
+    4,
+    4,
+    4,
+    4,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "terrain": {
+    "source": "Synthetic",
+    "name": "Synthetic valley (offline)",
+    "lat0": 0.0,
+    "lon0": 0.0,
+    "half": 2000.0,
+    "cell": 3.125,
+    "fetched_at": "",
+    "surface_hash": "3115fefc7618",
+    "terrain_hash": "2bce32abb1a183fc524446b9b34764777dafde52e4e9134ed9119826ae43fe10"
+   },
+   "versions": {
+    "python": "3.13.18",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1"
+   },
+   "scenario": {
+    "bearing_deg": 90.0,
+    "start_dist": 1700.0,
+    "sbf_min": 900.0,
+    "sbf_max": 1400.0,
+    "op_min": 1000.0,
+    "op_max": 1500.0,
+    "dismount_dist": 450.0,
+    "red_radius": 300.0,
+    "danger_close": 250.0,
+    "max_minutes": 60.0
+   },
+   "terrain_seed": 11,
+   "cell": 3.125,
+   "plans": 0,
+   "sample": "both",
+   "temperature": 0.5,
+   "pinned_to_cell": 25.0,
+   "tick_s": 7.5
+  },
+  {
+   "created": "2026-11-29T19:16:42+00:00",
+   "code_version": "git:f0f5e96+dirty",
+   "dirty_source": [
+    "data/demo_terrain_12p5m.npz",
+    "scripts/calibrate_ladder.py",
+    "sim/calibrate.py",
+    "sim/terrain.py",
+    "sim/vignettes.py"
+   ],
+   "params_hash": "6dc2387fb8f9",
+   "seed": [
+    1
+   ],
+   "roster": "company",
+   "roster_blue": [
+    0,
+    0,
+    0,
+    0,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    3,
+    3
+   ],
+   "roster_red": [
+    4,
+    4,
+    4,
+    4,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "terrain": {
+    "source": "Synthetic",
+    "name": "Synthetic valley (offline)",
+    "lat0": 0.0,
+    "lon0": 0.0,
+    "half": 2000.0,
+    "cell": 25.0,
+    "fetched_at": "",
+    "surface_hash": "5f947f91d741",
+    "terrain_hash": "24ebc548a6b94060eb54507985d298c1263e89ca4e9b2428f6115c8be0c11ed6"
+   },
+   "versions": {
+    "python": "3.13.18",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1"
+   },
+   "scenario": {
+    "bearing_deg": 90.0,
+    "start_dist": 1700.0,
+    "sbf_min": 900.0,
+    "sbf_max": 1400.0,
+    "op_min": 1000.0,
+    "op_max": 1500.0,
+    "dismount_dist": 450.0,
+    "red_radius": 300.0,
+    "danger_close": 250.0,
+    "max_minutes": 60.0
+   },
+   "terrain_seed": 12,
+   "cell": 25.0,
+   "plans": 0,
+   "sample": "both",
+   "temperature": 0.5,
+   "pinned_to_cell": 25.0,
+   "tick_s": 7.5
+  },
+  {
+   "created": "2026-11-29T19:16:51+00:00",
+   "code_version": "git:f0f5e96+dirty",
+   "dirty_source": [
+    "data/demo_terrain_12p5m.npz",
+    "scripts/calibrate_ladder.py",
+    "sim/calibrate.py",
+    "sim/terrain.py",
+    "sim/vignettes.py"
+   ],
+   "params_hash": "6dc2387fb8f9",
+   "seed": [
+    1
+   ],
+   "roster": "company",
+   "roster_blue": [
+    0,
+    0,
+    0,
+    0,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    3,
+    3
+   ],
+   "roster_red": [
+    4,
+    4,
+    4,
+    4,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "terrain": {
+    "source": "Synthetic",
+    "name": "Synthetic valley (offline)",
+    "lat0": 0.0,
+    "lon0": 0.0,
+    "half": 2000.0,
+    "cell": 12.5,
+    "fetched_at": "",
+    "surface_hash": "22b0de96bec7",
+    "terrain_hash": "32ca128bda9c4d960b8449566c6089e74cded32526ad4a1755ddffff13aa413d"
+   },
+   "versions": {
+    "python": "3.13.18",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1"
+   },
+   "scenario": {
+    "bearing_deg": 90.0,
+    "start_dist": 1700.0,
+    "sbf_min": 900.0,
+    "sbf_max": 1400.0,
+    "op_min": 1000.0,
+    "op_max": 1500.0,
+    "dismount_dist": 450.0,
+    "red_radius": 300.0,
+    "danger_close": 250.0,
+    "max_minutes": 60.0
+   },
+   "terrain_seed": 12,
+   "cell": 12.5,
+   "plans": 0,
+   "sample": "both",
+   "temperature": 0.5,
+   "pinned_to_cell": 25.0,
+   "tick_s": 7.5
+  },
+  {
+   "created": "2026-11-29T19:17:17+00:00",
+   "code_version": "git:f0f5e96+dirty",
+   "dirty_source": [
+    "data/demo_terrain_12p5m.npz",
+    "scripts/calibrate_ladder.py",
+    "sim/calibrate.py",
+    "sim/terrain.py",
+    "sim/vignettes.py"
+   ],
+   "params_hash": "6dc2387fb8f9",
+   "seed": [
+    1
+   ],
+   "roster": "company",
+   "roster_blue": [
+    0,
+    0,
+    0,
+    0,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    3,
+    3
+   ],
+   "roster_red": [
+    4,
+    4,
+    4,
+    4,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "terrain": {
+    "source": "Synthetic",
+    "name": "Synthetic valley (offline)",
+    "lat0": 0.0,
+    "lon0": 0.0,
+    "half": 2000.0,
+    "cell": 6.25,
+    "fetched_at": "",
+    "surface_hash": "6d5209449dc8",
+    "terrain_hash": "02bf5e2ed7a9369b3288c083995448c21d73ffa65df7d52b49f01203c1438972"
+   },
+   "versions": {
+    "python": "3.13.18",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1"
+   },
+   "scenario": {
+    "bearing_deg": 90.0,
+    "start_dist": 1700.0,
+    "sbf_min": 900.0,
+    "sbf_max": 1400.0,
+    "op_min": 1000.0,
+    "op_max": 1500.0,
+    "dismount_dist": 450.0,
+    "red_radius": 300.0,
+    "danger_close": 250.0,
+    "max_minutes": 60.0
+   },
+   "terrain_seed": 12,
+   "cell": 6.25,
+   "plans": 0,
+   "sample": "both",
+   "temperature": 0.5,
+   "pinned_to_cell": 25.0,
+   "tick_s": 7.5
+  },
+  {
+   "created": "2026-11-29T19:18:27+00:00",
+   "code_version": "git:f0f5e96+dirty",
+   "dirty_source": [
+    "data/demo_terrain_12p5m.npz",
+    "scripts/calibrate_ladder.py",
+    "sim/calibrate.py",
+    "sim/terrain.py",
+    "sim/vignettes.py"
+   ],
+   "params_hash": "6dc2387fb8f9",
+   "seed": [
+    1
+   ],
+   "roster": "company",
+   "roster_blue": [
+    0,
+    0,
+    0,
+    0,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    3,
+    3
+   ],
+   "roster_red": [
+    4,
+    4,
+    4,
+    4,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "terrain": {
+    "source": "Synthetic",
+    "name": "Synthetic valley (offline)",
+    "lat0": 0.0,
+    "lon0": 0.0,
+    "half": 2000.0,
+    "cell": 3.125,
+    "fetched_at": "",
+    "surface_hash": "5d8fa2f2b56b",
+    "terrain_hash": "b2bf9406726bdf8f5c29ff891bef7bbe7eb215a2fee5c538e33e12d8bbd77077"
+   },
+   "versions": {
+    "python": "3.13.18",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1"
+   },
+   "scenario": {
+    "bearing_deg": 90.0,
+    "start_dist": 1700.0,
+    "sbf_min": 900.0,
+    "sbf_max": 1400.0,
+    "op_min": 1000.0,
+    "op_max": 1500.0,
+    "dismount_dist": 450.0,
+    "red_radius": 300.0,
+    "danger_close": 250.0,
+    "max_minutes": 60.0
+   },
+   "terrain_seed": 12,
+   "cell": 3.125,
+   "plans": 0,
+   "sample": "both",
+   "temperature": 0.5,
+   "pinned_to_cell": 25.0,
+   "tick_s": 7.5
+  },
+  {
+   "created": "2026-11-29T19:17:02+00:00",
+   "code_version": "git:f0f5e96+dirty",
+   "dirty_source": [
+    "data/demo_terrain_12p5m.npz",
+    "scripts/calibrate_ladder.py",
+    "sim/calibrate.py",
+    "sim/terrain.py",
+    "sim/vignettes.py"
+   ],
+   "params_hash": "6dc2387fb8f9",
+   "seed": [
+    1
+   ],
+   "roster": "company",
+   "roster_blue": [
+    0,
+    0,
+    0,
+    0,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    3,
+    3
+   ],
+   "roster_red": [
+    4,
+    4,
+    4,
+    4,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "terrain": {
+    "source": "Synthetic",
+    "name": "Synthetic valley (offline)",
+    "lat0": 0.0,
+    "lon0": 0.0,
+    "half": 2000.0,
+    "cell": 25.0,
+    "fetched_at": "",
+    "surface_hash": "790c070d0c40",
+    "terrain_hash": "61bc5abe97ca124acf802e5c5463e94e90a3c723c9b7c68b7377c5bd60c15bd3"
+   },
+   "versions": {
+    "python": "3.13.18",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1"
+   },
+   "scenario": {
+    "bearing_deg": 90.0,
+    "start_dist": 1700.0,
+    "sbf_min": 900.0,
+    "sbf_max": 1400.0,
+    "op_min": 1000.0,
+    "op_max": 1500.0,
+    "dismount_dist": 450.0,
+    "red_radius": 300.0,
+    "danger_close": 250.0,
+    "max_minutes": 60.0
+   },
+   "terrain_seed": 13,
+   "cell": 25.0,
+   "plans": 0,
+   "sample": "both",
+   "temperature": 0.5,
+   "pinned_to_cell": 25.0,
+   "tick_s": 7.5
+  },
+  {
+   "created": "2026-11-29T19:17:13+00:00",
+   "code_version": "git:f0f5e96+dirty",
+   "dirty_source": [
+    "data/demo_terrain_12p5m.npz",
+    "scripts/calibrate_ladder.py",
+    "sim/calibrate.py",
+    "sim/terrain.py",
+    "sim/vignettes.py"
+   ],
+   "params_hash": "6dc2387fb8f9",
+   "seed": [
+    1
+   ],
+   "roster": "company",
+   "roster_blue": [
+    0,
+    0,
+    0,
+    0,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    3,
+    3
+   ],
+   "roster_red": [
+    4,
+    4,
+    4,
+    4,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "terrain": {
+    "source": "Synthetic",
+    "name": "Synthetic valley (offline)",
+    "lat0": 0.0,
+    "lon0": 0.0,
+    "half": 2000.0,
+    "cell": 12.5,
+    "fetched_at": "",
+    "surface_hash": "37377c099a49",
+    "terrain_hash": "5d7f49fbd877374c486340f7f9dc115c24f3e4b2fabc6feeb5f4368f9b724c50"
+   },
+   "versions": {
+    "python": "3.13.18",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1"
+   },
+   "scenario": {
+    "bearing_deg": 90.0,
+    "start_dist": 1700.0,
+    "sbf_min": 900.0,
+    "sbf_max": 1400.0,
+    "op_min": 1000.0,
+    "op_max": 1500.0,
+    "dismount_dist": 450.0,
+    "red_radius": 300.0,
+    "danger_close": 250.0,
+    "max_minutes": 60.0
+   },
+   "terrain_seed": 13,
+   "cell": 12.5,
+   "plans": 0,
+   "sample": "both",
+   "temperature": 0.5,
+   "pinned_to_cell": 25.0,
+   "tick_s": 7.5
+  },
+  {
+   "created": "2026-11-29T19:17:30+00:00",
+   "code_version": "git:f0f5e96+dirty",
+   "dirty_source": [
+    "data/demo_terrain_12p5m.npz",
+    "scripts/calibrate_ladder.py",
+    "sim/calibrate.py",
+    "sim/terrain.py",
+    "sim/vignettes.py"
+   ],
+   "params_hash": "6dc2387fb8f9",
+   "seed": [
+    1
+   ],
+   "roster": "company",
+   "roster_blue": [
+    0,
+    0,
+    0,
+    0,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    3,
+    3
+   ],
+   "roster_red": [
+    4,
+    4,
+    4,
+    4,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "terrain": {
+    "source": "Synthetic",
+    "name": "Synthetic valley (offline)",
+    "lat0": 0.0,
+    "lon0": 0.0,
+    "half": 2000.0,
+    "cell": 6.25,
+    "fetched_at": "",
+    "surface_hash": "27cbd5d6b6d4",
+    "terrain_hash": "39f41fac3aa7fc9f5522ceeec415a75a786d9824e34d0191c169e618f981cec1"
+   },
+   "versions": {
+    "python": "3.13.18",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1"
+   },
+   "scenario": {
+    "bearing_deg": 90.0,
+    "start_dist": 1700.0,
+    "sbf_min": 900.0,
+    "sbf_max": 1400.0,
+    "op_min": 1000.0,
+    "op_max": 1500.0,
+    "dismount_dist": 450.0,
+    "red_radius": 300.0,
+    "danger_close": 250.0,
+    "max_minutes": 60.0
+   },
+   "terrain_seed": 13,
+   "cell": 6.25,
+   "plans": 0,
+   "sample": "both",
+   "temperature": 0.5,
+   "pinned_to_cell": 25.0,
+   "tick_s": 7.5
+  },
+  {
+   "created": "2026-11-29T19:17:57+00:00",
+   "code_version": "git:f0f5e96+dirty",
+   "dirty_source": [
+    "data/demo_terrain_12p5m.npz",
+    "scripts/calibrate_ladder.py",
+    "sim/calibrate.py",
+    "sim/terrain.py",
+    "sim/vignettes.py"
+   ],
+   "params_hash": "6dc2387fb8f9",
+   "seed": [
+    1
+   ],
+   "roster": "company",
+   "roster_blue": [
+    0,
+    0,
+    0,
+    0,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    3,
+    3
+   ],
+   "roster_red": [
+    4,
+    4,
+    4,
+    4,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "terrain": {
+    "source": "Synthetic",
+    "name": "Synthetic valley (offline)",
+    "lat0": 0.0,
+    "lon0": 0.0,
+    "half": 2000.0,
+    "cell": 3.125,
+    "fetched_at": "",
+    "surface_hash": "6396870b36f3",
+    "terrain_hash": "f2e34009a47d482ed42682220a3c1313119dbaaa2868d0cccd4cb7f0e805ea52"
+   },
+   "versions": {
+    "python": "3.13.18",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1"
+   },
+   "scenario": {
+    "bearing_deg": 90.0,
+    "start_dist": 1700.0,
+    "sbf_min": 900.0,
+    "sbf_max": 1400.0,
+    "op_min": 1000.0,
+    "op_max": 1500.0,
+    "dismount_dist": 450.0,
+    "red_radius": 300.0,
+    "danger_close": 250.0,
+    "max_minutes": 60.0
+   },
+   "terrain_seed": 13,
+   "cell": 3.125,
+   "plans": 0,
+   "sample": "both",
+   "temperature": 0.5,
+   "pinned_to_cell": 25.0,
+   "tick_s": 7.5
+  },
+  {
+   "created": "2026-11-29T19:17:40+00:00",
+   "code_version": "git:f0f5e96+dirty",
+   "dirty_source": [
+    "data/demo_terrain_12p5m.npz",
+    "scripts/calibrate_ladder.py",
+    "sim/calibrate.py",
+    "sim/terrain.py",
+    "sim/vignettes.py"
+   ],
+   "params_hash": "6dc2387fb8f9",
+   "seed": [
+    1
+   ],
+   "roster": "company",
+   "roster_blue": [
+    0,
+    0,
+    0,
+    0,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    3,
+    3
+   ],
+   "roster_red": [
+    4,
+    4,
+    4,
+    4,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "terrain": {
+    "source": "Synthetic",
+    "name": "Synthetic valley (offline)",
+    "lat0": 0.0,
+    "lon0": 0.0,
+    "half": 2000.0,
+    "cell": 25.0,
+    "fetched_at": "",
+    "surface_hash": "d1bd98dbccd2",
+    "terrain_hash": "93eb19688558cd1978555a485480b63d22754493d8f3d70ddf73f217969c7726"
+   },
+   "versions": {
+    "python": "3.13.18",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1"
+   },
+   "scenario": {
+    "bearing_deg": 90.0,
+    "start_dist": 1700.0,
+    "sbf_min": 900.0,
+    "sbf_max": 1400.0,
+    "op_min": 1000.0,
+    "op_max": 1500.0,
+    "dismount_dist": 450.0,
+    "red_radius": 300.0,
+    "danger_close": 250.0,
+    "max_minutes": 60.0
+   },
+   "terrain_seed": 14,
+   "cell": 25.0,
+   "plans": 0,
+   "sample": "both",
+   "temperature": 0.5,
+   "pinned_to_cell": 25.0,
+   "tick_s": 7.5
+  },
+  {
+   "created": "2026-11-29T19:17:50+00:00",
+   "code_version": "git:f0f5e96+dirty",
+   "dirty_source": [
+    "data/demo_terrain_12p5m.npz",
+    "scripts/calibrate_ladder.py",
+    "sim/calibrate.py",
+    "sim/terrain.py",
+    "sim/vignettes.py"
+   ],
+   "params_hash": "6dc2387fb8f9",
+   "seed": [
+    1
+   ],
+   "roster": "company",
+   "roster_blue": [
+    0,
+    0,
+    0,
+    0,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    3,
+    3
+   ],
+   "roster_red": [
+    4,
+    4,
+    4,
+    4,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "terrain": {
+    "source": "Synthetic",
+    "name": "Synthetic valley (offline)",
+    "lat0": 0.0,
+    "lon0": 0.0,
+    "half": 2000.0,
+    "cell": 12.5,
+    "fetched_at": "",
+    "surface_hash": "859269220135",
+    "terrain_hash": "467ede86f6ed30a9b515663c870c5e937d97a33fa10f8e3442f2484d90a1c7ff"
+   },
+   "versions": {
+    "python": "3.13.18",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1"
+   },
+   "scenario": {
+    "bearing_deg": 90.0,
+    "start_dist": 1700.0,
+    "sbf_min": 900.0,
+    "sbf_max": 1400.0,
+    "op_min": 1000.0,
+    "op_max": 1500.0,
+    "dismount_dist": 450.0,
+    "red_radius": 300.0,
+    "danger_close": 250.0,
+    "max_minutes": 60.0
+   },
+   "terrain_seed": 14,
+   "cell": 12.5,
+   "plans": 0,
+   "sample": "both",
+   "temperature": 0.5,
+   "pinned_to_cell": 25.0,
+   "tick_s": 7.5
+  },
+  {
+   "created": "2026-11-29T19:18:06+00:00",
+   "code_version": "git:f0f5e96+dirty",
+   "dirty_source": [
+    "data/demo_terrain_12p5m.npz",
+    "scripts/calibrate_ladder.py",
+    "sim/calibrate.py",
+    "sim/terrain.py",
+    "sim/vignettes.py"
+   ],
+   "params_hash": "6dc2387fb8f9",
+   "seed": [
+    1
+   ],
+   "roster": "company",
+   "roster_blue": [
+    0,
+    0,
+    0,
+    0,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    3,
+    3
+   ],
+   "roster_red": [
+    4,
+    4,
+    4,
+    4,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "terrain": {
+    "source": "Synthetic",
+    "name": "Synthetic valley (offline)",
+    "lat0": 0.0,
+    "lon0": 0.0,
+    "half": 2000.0,
+    "cell": 6.25,
+    "fetched_at": "",
+    "surface_hash": "c9aa679f90e9",
+    "terrain_hash": "161477e99d72945b6fafacf7ad24c3dc36e896b27a4c6035ecf69d86e49833e5"
+   },
+   "versions": {
+    "python": "3.13.18",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1"
+   },
+   "scenario": {
+    "bearing_deg": 90.0,
+    "start_dist": 1700.0,
+    "sbf_min": 900.0,
+    "sbf_max": 1400.0,
+    "op_min": 1000.0,
+    "op_max": 1500.0,
+    "dismount_dist": 450.0,
+    "red_radius": 300.0,
+    "danger_close": 250.0,
+    "max_minutes": 60.0
+   },
+   "terrain_seed": 14,
+   "cell": 6.25,
+   "plans": 0,
+   "sample": "both",
+   "temperature": 0.5,
+   "pinned_to_cell": 25.0,
+   "tick_s": 7.5
+  },
+  {
+   "created": "2026-11-29T19:18:36+00:00",
+   "code_version": "git:f0f5e96+dirty",
+   "dirty_source": [
+    "data/demo_terrain_12p5m.npz",
+    "scripts/calibrate_ladder.py",
+    "sim/calibrate.py",
+    "sim/terrain.py",
+    "sim/vignettes.py"
+   ],
+   "params_hash": "6dc2387fb8f9",
+   "seed": [
+    1
+   ],
+   "roster": "company",
+   "roster_blue": [
+    0,
+    0,
+    0,
+    0,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    3,
+    3
+   ],
+   "roster_red": [
+    4,
+    4,
+    4,
+    4,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "terrain": {
+    "source": "Synthetic",
+    "name": "Synthetic valley (offline)",
+    "lat0": 0.0,
+    "lon0": 0.0,
+    "half": 2000.0,
+    "cell": 3.125,
+    "fetched_at": "",
+    "surface_hash": "82e0b0f58452",
+    "terrain_hash": "45429e71e524e3a3231b0f65c7fcd718b95f521db9930dc44a466031723037fc"
+   },
+   "versions": {
+    "python": "3.13.18",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1"
+   },
+   "scenario": {
+    "bearing_deg": 90.0,
+    "start_dist": 1700.0,
+    "sbf_min": 900.0,
+    "sbf_max": 1400.0,
+    "op_min": 1000.0,
+    "op_max": 1500.0,
+    "dismount_dist": 450.0,
+    "red_radius": 300.0,
+    "danger_close": 250.0,
+    "max_minutes": 60.0
+   },
+   "terrain_seed": 14,
+   "cell": 3.125,
+   "plans": 0,
+   "sample": "both",
+   "temperature": 0.5,
+   "pinned_to_cell": 25.0,
+   "tick_s": 7.5
+  },
+  {
+   "created": "2026-11-29T19:18:16+00:00",
+   "code_version": "git:f0f5e96+dirty",
+   "dirty_source": [
+    "data/demo_terrain_12p5m.npz",
+    "scripts/calibrate_ladder.py",
+    "sim/calibrate.py",
+    "sim/terrain.py",
+    "sim/vignettes.py"
+   ],
+   "params_hash": "6dc2387fb8f9",
+   "seed": [
+    1
+   ],
+   "roster": "company",
+   "roster_blue": [
+    0,
+    0,
+    0,
+    0,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    3,
+    3
+   ],
+   "roster_red": [
+    4,
+    4,
+    4,
+    4,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "terrain": {
+    "source": "Synthetic",
+    "name": "Synthetic valley (offline)",
+    "lat0": 0.0,
+    "lon0": 0.0,
+    "half": 2000.0,
+    "cell": 25.0,
+    "fetched_at": "",
+    "surface_hash": "926b05361131",
+    "terrain_hash": "4ab46d54cf374a6ae38deec5e8154c8316df76a81ffb018b855b52c98d2c853e"
+   },
+   "versions": {
+    "python": "3.13.18",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1"
+   },
+   "scenario": {
+    "bearing_deg": 90.0,
+    "start_dist": 1700.0,
+    "sbf_min": 900.0,
+    "sbf_max": 1400.0,
+    "op_min": 1000.0,
+    "op_max": 1500.0,
+    "dismount_dist": 450.0,
+    "red_radius": 300.0,
+    "danger_close": 250.0,
+    "max_minutes": 60.0
+   },
+   "terrain_seed": 15,
+   "cell": 25.0,
+   "plans": 0,
+   "sample": "both",
+   "temperature": 0.5,
+   "pinned_to_cell": 25.0,
+   "tick_s": 7.5
+  },
+  {
+   "created": "2026-11-29T19:18:27+00:00",
+   "code_version": "git:f0f5e96+dirty",
+   "dirty_source": [
+    "data/demo_terrain_12p5m.npz",
+    "scripts/calibrate_ladder.py",
+    "sim/calibrate.py",
+    "sim/terrain.py",
+    "sim/vignettes.py"
+   ],
+   "params_hash": "6dc2387fb8f9",
+   "seed": [
+    1
+   ],
+   "roster": "company",
+   "roster_blue": [
+    0,
+    0,
+    0,
+    0,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    3,
+    3
+   ],
+   "roster_red": [
+    4,
+    4,
+    4,
+    4,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "terrain": {
+    "source": "Synthetic",
+    "name": "Synthetic valley (offline)",
+    "lat0": 0.0,
+    "lon0": 0.0,
+    "half": 2000.0,
+    "cell": 12.5,
+    "fetched_at": "",
+    "surface_hash": "9ab27552bcfa",
+    "terrain_hash": "2211e99d9c092c3f75b353ab8d265aebf05ede5302e09807c29e20f4285d7b22"
+   },
+   "versions": {
+    "python": "3.13.18",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1"
+   },
+   "scenario": {
+    "bearing_deg": 90.0,
+    "start_dist": 1700.0,
+    "sbf_min": 900.0,
+    "sbf_max": 1400.0,
+    "op_min": 1000.0,
+    "op_max": 1500.0,
+    "dismount_dist": 450.0,
+    "red_radius": 300.0,
+    "danger_close": 250.0,
+    "max_minutes": 60.0
+   },
+   "terrain_seed": 15,
+   "cell": 12.5,
+   "plans": 0,
+   "sample": "both",
+   "temperature": 0.5,
+   "pinned_to_cell": 25.0,
+   "tick_s": 7.5
+  },
+  {
+   "created": "2026-11-29T19:18:43+00:00",
+   "code_version": "git:f0f5e96+dirty",
+   "dirty_source": [
+    "data/demo_terrain_12p5m.npz",
+    "scripts/calibrate_ladder.py",
+    "sim/calibrate.py",
+    "sim/terrain.py",
+    "sim/vignettes.py"
+   ],
+   "params_hash": "6dc2387fb8f9",
+   "seed": [
+    1
+   ],
+   "roster": "company",
+   "roster_blue": [
+    0,
+    0,
+    0,
+    0,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    3,
+    3
+   ],
+   "roster_red": [
+    4,
+    4,
+    4,
+    4,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "terrain": {
+    "source": "Synthetic",
+    "name": "Synthetic valley (offline)",
+    "lat0": 0.0,
+    "lon0": 0.0,
+    "half": 2000.0,
+    "cell": 6.25,
+    "fetched_at": "",
+    "surface_hash": "ab3a7e1dcd65",
+    "terrain_hash": "6eab5bcc539e8b76c1fb2e0eea084dcbad7abdcc2477c7d3a6ccd6412be61a4a"
+   },
+   "versions": {
+    "python": "3.13.18",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1"
+   },
+   "scenario": {
+    "bearing_deg": 90.0,
+    "start_dist": 1700.0,
+    "sbf_min": 900.0,
+    "sbf_max": 1400.0,
+    "op_min": 1000.0,
+    "op_max": 1500.0,
+    "dismount_dist": 450.0,
+    "red_radius": 300.0,
+    "danger_close": 250.0,
+    "max_minutes": 60.0
+   },
+   "terrain_seed": 15,
+   "cell": 6.25,
+   "plans": 0,
+   "sample": "both",
+   "temperature": 0.5,
+   "pinned_to_cell": 25.0,
+   "tick_s": 7.5
+  },
+  {
+   "created": "2026-11-29T19:19:03+00:00",
+   "code_version": "git:f0f5e96+dirty",
+   "dirty_source": [
+    "data/demo_terrain_12p5m.npz",
+    "scripts/calibrate_ladder.py",
+    "sim/calibrate.py",
+    "sim/terrain.py",
+    "sim/vignettes.py"
+   ],
+   "params_hash": "6dc2387fb8f9",
+   "seed": [
+    1
+   ],
+   "roster": "company",
+   "roster_blue": [
+    0,
+    0,
+    0,
+    0,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    3,
+    3
+   ],
+   "roster_red": [
+    4,
+    4,
+    4,
+    4,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "terrain": {
+    "source": "Synthetic",
+    "name": "Synthetic valley (offline)",
+    "lat0": 0.0,
+    "lon0": 0.0,
+    "half": 2000.0,
+    "cell": 3.125,
+    "fetched_at": "",
+    "surface_hash": "c62c156a6809",
+    "terrain_hash": "eb86443ea13bf2fcd2996a5abb4216d26bb3d3c6a7efc1220ac4e40693de9517"
+   },
+   "versions": {
+    "python": "3.13.18",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1"
+   },
+   "scenario": {
+    "bearing_deg": 90.0,
+    "start_dist": 1700.0,
+    "sbf_min": 900.0,
+    "sbf_max": 1400.0,
+    "op_min": 1000.0,
+    "op_max": 1500.0,
+    "dismount_dist": 450.0,
+    "red_radius": 300.0,
+    "danger_close": 250.0,
+    "max_minutes": 60.0
+   },
+   "terrain_seed": 15,
+   "cell": 3.125,
+   "plans": 0,
+   "sample": "both",
+   "temperature": 0.5,
+   "pinned_to_cell": 25.0,
+   "tick_s": 7.5
+  }
+ ]
+}

@@ -1,0 +1,10 @@
+terrain t0: Synthetic (b=0.007, f=0.04, relief=79 m)  openness500=0.34 relief=74
+terrain t1: Synthetic (b=0.004, f=0.28, relief=45 m)  openness500=0.29 relief=41
+terrain t2: Synthetic (b=0.002, f=0.13, relief=22 m)  openness500=0.59 relief=20
+terrain t3: Synthetic (b=0.012, f=0.10, relief=33 m)  openness500=0.49 relief=31
+terrain t4: Synthetic (b=0.001, f=0.08, relief=64 m)  openness500=0.51 relief=59
+terrain t5: Synthetic (b=0.002, f=0.02, relief=9 m)  openness500=0.77 relief=8
+training terrains ['t0', 't1', 't2', 't4'], held out ['t5']
+synthetic reference with hidden truth: {"theta0_tank": 0.00025, "theta0_at": 0.0005, "pk_tank_at": 0.7, "pk_at_tank": 0.5}
+  truth check, rung 1: 40 outputs, mean I^2 = 0.97; truth ruled out bonferroni 4/100, kth 1/100, max3 10/100; outputs over 3: {'red_kill_per_hit': 3, 'blue_kill_per_hit': 4, 'p_win': 1, 'blue_loss_frac': 1, 'red_hit_500_1000': 2}
+wrote /home/user/runs_wip/truth1

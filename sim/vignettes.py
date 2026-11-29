@@ -167,7 +167,8 @@ def metric_vars(res):
 
 
 def run_vignette(terrain, vig, P, n, seed, n_plans=3, temperature=0.5, tick_s=None):
-    """Run a vignette on one terrain over n_plans sampled Red plans (n replications total)."""
+    """Run a vignette on one terrain over n_plans sampled Red plans (n replications total).
+    seed: int or sequence of ints (SeedSequence entropy); plan p runs with entropy [*seed, p]."""
     from .engine import TICK_DEFAULT
     tick_s = TICK_DEFAULT if tick_s is None else tick_s
     per = max(20, n // n_plans)
@@ -175,6 +176,7 @@ def run_vignette(terrain, vig, P, n, seed, n_plans=3, temperature=0.5, tick_s=No
     for p in range(n_plans):
         sc = Scenario(terrain, vig.cfg, vig.roster, seed=p, placement_temperature=temperature)
         out.append(simulate(sc.tables(vig.armor), vig.armor, vig.recon and vig.roster.is_scout.any(),
-                            vig.fires, vig.red_coa, per, seed=[seed, p], P=P, n_log=0, tick_s=tick_s,
+                            vig.fires, vig.red_coa, per, seed=[*(int(x) for x in np.atleast_1d(seed)), p],
+                            P=P, n_log=0, tick_s=tick_s,
                             red_trigger=vig.red_trigger))
     return concat_results(out)

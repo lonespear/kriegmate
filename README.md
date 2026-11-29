@@ -57,6 +57,14 @@ AVX-512 code paths off; not yet rerun on Windows).
 > +0.013 to +0.051 depending only on which equally scored SBF cells the tanks get means it is
 > sensitive to SBF position**, and this headline samples one plan, not the plan space.
 
+> **Cell-size check (2026-11-29).** The +0.051 is the deterministic best-scored plan on the 25 m
+> grid. Re-planning on finer grids gives +0.006 (12.5 m), +0.083 (6.25 m) and −0.028 (3.125 m),
+> because the planner picks different cells on each grid. Holding every unit at the 25 m plan's
+> positions and only refining the grid gives +0.051, +0.061, +0.080, +0.074: for *this plan* SBF
+> is better at every cell size. Moving the tanks among near-best firing cells at 25 m gives
+> −0.061. So the result is a statement about one plan, and SBF's edge depends on exactly where
+> the tanks sit. Details under [Cell size and the COA ranking](#cell-size-and-the-coa-ranking).
+
 ---
 
 ## The model at a glance
@@ -99,21 +107,19 @@ Wilson interval and a replication count, from `runs/brigade_table.json`.
 | Kim–Nelson selects the best of four known Gaussian systems | `test_kn_selects_best_system` | **verified** |
 | Kaplan–Meier and Aalen–Johansen recover exponential truths under censoring | `test_kaplan_meier_exponential`, `test_aalen_johansen_competing_exponentials` | **verified** |
 | GP metamodel + Sobol recover a known additive function | `test_metamodel_and_sobol_on_known_function` | **verified** |
-| History matching retains a hidden synthetic truth and shrinks the NROY volume | `test_history_match_keeps_truth_and_shrinks` | **verified** |
+| History matching retains a hidden synthetic truth and shrinks the NROY volume | `test_history_match_keeps_truth_and_shrinks`, `runs/ladder_rung12/` | **verified** |
+| The NROY cutoff rules out the true parameters at about its stated rate (5%) however many outputs there are | `test_cutoff_rule_controls_false_rejection_of_the_truth`, `runs/truth_check_rung*.json` | **verified at rung 1** (4/100; old rule 10/100). **Not yet at rung 2**: 10/100 (old rule 24/100), from long-range hit rates with few shots |
+| The ladder carries lower-rung uncertainty up, and stops when nothing fits | `test_lower_rung_pool_is_carried_up_not_a_single_point`, `test_empty_nroy_stops_the_climb_and_names_the_output` | **verified** |
 | Common random numbers reduce variance in a real paired comparison | `runs/headline.json` (ρ = 0.49, variance ratio 0.507) | **verified** |
-| Discretization: 15 s ticks are not converged; 7.5 s and 3.75 s agree at 25 m cells | `runs/convergence.json` | **verified** |
+| Discretization: 15 s ticks are not converged; 7.5 s and 3.75 s agree at 25 m cells; 25 m and 12.5 m agree at 3.75 s | `runs/convergence.json` | **verified** |
+| The worked result's ranking (SBF ahead) holds at 25, 12.5, 6.25 and 3.125 m for its plan held fixed | `runs/cell_size_pinned.json` | **verified for that plan only**; re-planning on each grid flips it (`runs/cell_size_det.json`) |
 | The aggregate engine, corrected, tracks the entity engine to ≈0.01 in loss fractions | `data/aggregation_correction.json` | **verified against the entity engine only** |
 | Any parameter value, nation catalog, C2 profile, or resulting P(win) | — | **not validated — notional** |
 | Any statement about a real weapon system, unit, or army | — | **out of scope — do not quote** |
 
-`pytest -q` → **54 passed in 3 min 4 s** (2026-11-29, Linux, Python 3.13, `requirements-lock.txt`;
-includes the frozen-terrain and placement tie-break tests).
-`pytest tests/test_sim.py tests/test_stats.py tests/test_calibration.py tests/test_brigade.py`
-→ **43 passed in 10 min 55 s** (2026-09-18, Python 3.13, `requirements-lock.txt`). That is the
-suite behind every claim in the table above: the engine, the estimators, the calibration
-machinery and the brigade engine. The full `pytest -q` adds four headless Streamlit app tests
-(47 collected) and ran 46 passed / 0 failed in 9 min 21 s earlier the same day, before the
-pydeck-serialization regression test was added.
+`pytest -q` → **62 passed in 4 min 24 s** (2026-11-29, Linux, Python 3.13,
+`requirements-lock.txt`; includes the cutoff-rule, pool, stop-on-empty, same-ground and
+line-of-sight sampling tests added that day). Not yet rerun on Windows.
 
 ---
 
@@ -122,8 +128,8 @@ pydeck-serialization regression test was added.
 ### Discretization: tick and cell convergence
 
 `python scripts/convergence.py --reps 1500` (seed 7, SBF, recon and fires, Red "Late", offline
-demo ground). Regenerated on 2026-11-29 after the placement fix (the manifest records the commit); committed as
-[`runs/convergence.json`](runs/convergence.json) with
+demo ground). Regenerated on 2026-11-29 after the generator and line-of-sight fixes below (the
+manifest records the commit); committed as [`runs/convergence.json`](runs/convergence.json) with
 [`runs/convergence_manifest.json`](runs/convergence_manifest.json).
 
 | cell (m) | tick (s) | n | P(win) [95%] | Blue losses [95%] | minutes |
@@ -132,49 +138,83 @@ demo ground). Regenerated on 2026-11-29 after the placement fix (the manifest re
 | 25.0 | 15.00 | 1500 | 0.587 [0.562, 0.611] | 3.72 [3.63, 3.82] | 4.9 |
 | 25.0 | 7.50 | 1500 | 0.716 [0.693, 0.738] | 3.00 [2.90, 3.10] | 4.5 |
 | 25.0 | 3.75 | 1500 | 0.714 [0.691, 0.736] | 2.97 [2.87, 3.07] | 4.3 |
-| 12.5 | 30.00 | 1500 | 0.259 [0.237, 0.281] | 5.11 [5.02, 5.20] | 5.4 |
-| 12.5 | 15.00 | 1500 | 0.459 [0.434, 0.484] | 4.16 [4.06, 4.26] | 5.0 |
-| 12.5 | 7.50 | 1500 | 0.611 [0.586, 0.635] | 3.46 [3.35, 3.56] | 4.6 |
-| 12.5 | 3.75 | 1500 | 0.649 [0.624, 0.672] | 3.27 [3.17, 3.38] | 4.5 |
+| 12.5 | 30.00 | 1500 | 0.317 [0.294, 0.341] | 4.93 [4.84, 5.02] | 5.6 |
+| 12.5 | 15.00 | 1500 | 0.569 [0.544, 0.594] | 3.71 [3.61, 3.82] | 5.0 |
+| 12.5 | 7.50 | 1500 | 0.663 [0.638, 0.686] | 3.05 [2.94, 3.16] | 4.6 |
+| 12.5 | 3.75 | 1500 | 0.718 [0.695, 0.740] | 2.71 [2.60, 2.82] | 4.4 |
 
-**The tick is converged at 7.5 s; the cell size is not converged at all.**
+**The tick is converged at 7.5 s on the 25 m grid; a finer grid needs a finer tick.**
 
 - *Tick.* At 25 m cells, P(win) moves 0.13 from 15 s to 7.5 s and only 0.002 from 7.5 s to 3.75 s
   (intervals overlap). The mechanism is simultaneity: within a tick every live unit fires,
   including units that die that tick, so longer ticks let more of Red's first volley land.
   `TICK_DEFAULT = 7.5` as a result, and 15 s runs are fast previews only.
-  At 12.5 m cells the tick has *not* settled: 0.611 → 0.649 from 7.5 s to 3.75 s, intervals
-  barely overlapping. A finer grid needs a finer tick.
-- *Cell size.* P(win) differs by **0.105** at 7.5 s (0.716 vs 0.611) and **0.065** at 3.75 s
-  (0.714 vs 0.649) between 25 m and 12.5 m cells, with non-overlapping intervals at every tick
-  length. Halving the cell also costs Blue 0.3–0.5 of a vehicle at those ticks. This is the **largest single
-  numerical artifact in the model** — larger than the SBF-vs-Maneuver effect the simulation is
-  built to measure, and larger than the tick effect at the converged tick. The mechanism is line-of-sight
-  sampling: a finer grid resolves small terrain features that break sight lines, so Blue is
-  detected and engaged differently.
+  At 12.5 m cells the tick has *not* settled: 0.663 → 0.718 from 7.5 s to 3.75 s, with intervals
+  that do not overlap.
+- *Cell size, at a fixed plan-making procedure.* At 3.75 s the two grids agree (0.714 vs 0.718;
+  Blue losses 2.97 vs 2.71). At 7.5 s they differ by 0.053, which is the 12.5 m grid's
+  unconverged tick. The ranking of COAs is a separate question, answered below.
 
-  **Consequence for every result in this repository: absolute probabilities are cell-size
-  artifacts as much as they are model outputs, and must not be read as predictions.** Paired
-  comparisons at a fixed cell size (like the worked result above) are the only outputs with a
-  defensible interpretation, and even they have not been shown to be cell-size-stable. A
-  cell-size convergence study on the demo ground — carrying the sweep down to 6.25 m and 3.125 m,
-  or replacing grid-sampled LOS with an exact vector method — is the top open verification item.
+> **Correction (2026-11-29).** This section previously said the cell size was "not converged at
+> all" and "the largest single numerical artifact in the model", with 12.5 m rows of
+> 0.259 / 0.459 / 0.611 / 0.649. Most of that gap was a bug: the synthetic-ground generator
+> scaled its random draws with the number of cells, so the 12.5 m demo ground had three more
+> roads and its buildings in other places. It was different ground, not finer ground. Every draw
+> is now made on a fixed 25 m reference grid (`sim/terrain.py`, `REF_CELL`), and the 25 m ground
+> is byte-identical to before. Line of sight also now samples every half cell and keeps a fixed
+> 18.75 m standoff at the ends, so fine grids are actually read at their own resolution; on the
+> 25 m grid this changes nothing. The worked result above reproduces exactly.
+> Two earlier corrections in this section (2026-09-18, and an update about tie-breaking that
+> depended on AVX-512) were about the same 12.5 m rows; this one supersedes both, and they remain
+> in the git history.
 
-> **Correction.** Through 2026-09-17 this README reported the 12.5 m rows as
-> 0.261 / 0.487 / 0.621 / 0.655 and concluded that "cell size matters less (about 0.05 in P(win)
-> between 25 m and 12.5 m at fine ticks)". Those numbers do not reproduce from
-> `scripts/convergence.py` at the stated seed, and the conclusion drawn from them was wrong in
-> both magnitude (0.14–0.17, not 0.05) and direction of consequence (cell size is the dominant
-> artifact, not a minor one). The table above is what the committed script actually produces; the
-> superseded numbers have no surviving provenance and have been deleted.
->
-> **Update (2026-11-29).** Both tables had provenance after all. The deleted 12.5 m numbers are
-> exactly what `scripts/convergence.py` produced on a CPU with AVX-512, and the table that replaced
-> them is what it produced without AVX-512 (the committed Windows run); the two broke ties in SBF
-> placement differently (see the correction under the worked result). With ties now broken the
-> same way everywhere, every machine produces the table above. At fine ticks the cell-size gap is
-> 0.07–0.11: larger than the deleted 0.05, smaller than the 0.14–0.17 that replaced it, and still
-> the largest numerical artifact in the model.
+### Cell size and the COA ranking
+
+`python scripts/cell_size.py` runs the paired SBF-vs-Maneuver comparison on the demo ground
+(terrain seed 4) and five other synthetic terrains built by the same generator, at 25, 12.5,
+6.25 and 3.125 m cells, tick 7.5 s, 2000 replications per COA per cell, common random numbers.
+It was run four ways, which differ only in how the forces are placed. SBF − Maneuver in P(win),
+demo ground:
+
+| placement | 25 m | 12.5 m | 6.25 m | 3.125 m |
+|---|---|---|---|---|
+| best-scored plan, re-planned on each grid (`--plans 0`) | **+0.051** | +0.006 | +0.083 | −0.028 |
+| the 25 m plan's positions held fixed on every grid (`--plans 0 --pin`) | **+0.051** | +0.061 | +0.080 | +0.074 |
+| Red's best plan; tanks and OPs among near-best cells, 8 plans (`--sample blue --temperature 0.05`) | −0.061 | +0.029 | +0.051 | −0.025 |
+| Red and Blue both sampled widely, 8 plans (`--temperature 0.5`) | −0.233 | −0.245 | −0.182 | −0.220 |
+
+Every interval is about ±0.02. Results:
+[`runs/cell_size_det.json`](runs/cell_size_det.json),
+[`runs/cell_size_pinned.json`](runs/cell_size_pinned.json),
+[`runs/cell_size_blue.json`](runs/cell_size_blue.json),
+[`runs/cell_size_wide.json`](runs/cell_size_wide.json), each with a manifest.
+
+**The ranking flips with the cell size when the plan is remade on each grid, and holds when the
+plan is held fixed.** Re-planned, the sign changes between cell sizes on four of the six
+terrains, the demo ground included. With every unit held at the same positions, the demo ground
+keeps SBF ahead at every cell size (+0.051 to +0.080), and so does every other terrain whose
+difference is clear of zero, except one where Blue almost never wins (terrain 12: P(win) 0.06 to
+0.22). The flips therefore come from the planner choosing different cells on different grids,
+not from sight lines being sampled on a grid, and an exact vector line-of-sight method would not
+remove them.
+
+**SBF's advantage on the demo ground belongs to particular firing cells.** Moving the tanks among
+cells scored within about 0.1 of the best drops SBF from 0.701 to 0.601 at 25 m and puts
+Maneuver ahead. When Red is sampled widely as well, Maneuver leads by about 0.2 on every
+informative terrain at every cell size, but that averages over weaker Red defenses
+(Maneuver P(win) 0.91 to 0.99), which is a different question from the worked result's.
+
+**Levels are not converged.** With positions held fixed, SBF's P(win) on the demo ground goes
+0.701 → 0.899 → 0.911 → 0.915 from 25 m to 3.125 m: settled from 12.5 m down there, but on other
+terrains it is still moving at 3.125 m (terrain 15: 0.545 → 0.840). Part of the jump from 25 m is
+that a defender placed on the 25 m grid loses some of its cover when snapped to a finer one.
+
+**What this means for using the model.** A paired comparison is usable as a statement about a
+stated plan: for the worked result's plan, SBF is better at every cell size. It is not, on this
+evidence, a statement about which COA is better in general, because that answer depends on which
+cells the tanks get and on how Red is placed. The next step is to define the plan distribution
+explicitly, in world coordinates so it does not change with the grid, and report the comparison
+over it, rather than to replace the line-of-sight method.
 
 ### Sensitivity: design, metamodel, Sobol indices
 
@@ -229,17 +269,18 @@ not validation, and it is fitted at company scale and applied at brigade scale.
 ```bash
 python -m venv .venv && source .venv/bin/activate     # Python 3.10+; results produced on 3.13
 pip install -r requirements-lock.txt                  # exact versions; requirements.txt has bounds
-python -m pytest -q                                   # 46 tests
+python -m pytest -q                                   # 62 tests
 
 streamlit run app.py                                  # company team, real or synthetic ground
 streamlit run app_brigade.py                          # brigade vs brigade (US / CN / RU / IR)
 
 python scripts/headline.py                            # the worked result above
 python scripts/convergence.py --reps 1500             # the convergence table above
+python scripts/cell_size.py --plans 0 --pin --jobs 4  # the COA comparison at four cell sizes
 python scripts/doe_sobol.py --rung 1 --design 24 --reps 300   # the Sobol table above
 python scripts/brigade_table.py --reps 100            # the brigade pairing table
 python scripts/compare_coas.py                        # Kim-Nelson selection over 8 Blue COAs
-python scripts/calibrate_ladder.py                    # history matching, rungs 1-2
+python scripts/calibrate_ladder.py --truth-check 20    # history matching, rungs 1-2
 ```
 
 The apps work fully offline on synthetic ground. Real ground needs network access to Nominatim,
@@ -292,8 +333,11 @@ Every method below is implemented, unit-tested, and derived in
   a higher-fidelity model. The calibration ladder in
   [technical reference §8](docs/technical-reference.md#8-calibration-ladder) is the procedure for
   fixing this; no rung has ever been run against real reference data.
-- **Grid cell size is not converged** (above): halving the cell moves P(win) by 0.14–0.17 on the
-  demo ground. Absolute output levels are partly a discretization artifact.
+- **COA rankings depend on the plan, and the plan depends on the grid** (above). The planner
+  picks different cells at different cell sizes, and on four of six test terrains that flips
+  which COA wins. For a fixed plan the ranking holds across cell sizes, but levels still move
+  (by up to 0.3 in P(win) between 25 m and 3.125 m on one terrain). Read the worked result as
+  a statement about its plan.
 - In the entity engine, Red is static: it does not displace, counterattack, or call its own fires.
   Its only decisions are position and fire discipline (Early/Late).
 - The entity engine has no obstacles, breaching, smoke, drones, damage states or resupply. The
@@ -316,8 +360,14 @@ Every method below is implemented, unit-tested, and derived in
 - Rung 2's choice-model parameters (`lam_blue`, `lam_red`, `b_threat`) are **not identifiable**
   from aggregate outcomes. Identifying them needs choice-level data (who shot whom, when, with
   what alternatives available).
-- The history-matching NROY box is axis-aligned, so correlated parameter constraints are captured
-  only by the samples inside it, not by the box.
+- The history-matching NROY box is axis-aligned. The ladder now carries the actual NROY vectors
+  up and predicts from them, so correlations survive in the pool, but each wave still samples the
+  box, which wastes points when the NROY set is thin and tilted.
+- The NROY cutoff's 5% false-rejection rate holds only if each implausibility behaves like
+  |N(0, 1)| at the truth. On synthetic truth the denominators are right on average (mean I² ≈ 1
+  with no discrepancy term), but at rung 2 sparse long-range hit rates have heavier tails and the
+  rate is 10%. Against real data the discrepancy variance is a judgement, and the rate is only as
+  good as that judgement.
 - Brigade results rest on **20 replications per pairing** (`runs/brigade_table.json`). A rate
   near 0.5 then carries a Wilson interval about 0.40 wide, so the table separates 2:1 from 1:1
   and nothing finer. Raising it to 100 takes about an hour of CPU.
@@ -332,13 +382,16 @@ such throughout. They are not intelligence products and carry no claim about any
 
 **Verification, first.**
 
-1. Carry the cell-size sweep down to 6.25 m and 3.125 m, or replace grid-sampled LOS with an
-   exact vector method, and settle whether the grid is the dominant artifact it currently looks
-   like.
-2. Re-run the paired COA comparison at two cell sizes to see whether the *ranking* of COAs is
-   stable even though the levels are not.
-3. Commit a result artifact and manifest for every remaining quoted number (the ladder demo, the
-   raw aggregation gap, the C2 study).
+1. Define the plan distribution for a COA comparison in world coordinates (where the tanks may
+   fire from, how Red may defend), so it does not change with the grid, and report comparisons
+   over it. The cell-size study (above) shows the ranking turns on the plan, not on the
+   line-of-sight method.
+2. Bring rung 2's false rejection of the truth down to 5%: it is 10/100 under the new rule
+   (24/100 under the old), driven by hit rates beyond 1000 m that rest on few shots
+   ([technical reference §8.7](docs/technical-reference.md#87-what-the-demo-run-showed)). Merge
+   range bands or require a minimum shot count before a hit rate is matched.
+3. Commit a result artifact and manifest for every remaining quoted number (the raw aggregation
+   gap, the C2 study).
 
 **Validation: the first rung against real data.** Nothing here is validated, and the cheapest
 credible first step is rung 1 against published probability-of-hit versus range curves for a
