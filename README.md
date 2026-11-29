@@ -117,9 +117,20 @@ Wilson interval and a replication count, from `runs/brigade_table.json`.
 | Any parameter value, nation catalog, C2 profile, or resulting P(win) | — | **not validated — notional** |
 | Any statement about a real weapon system, unit, or army | — | **out of scope — do not quote** |
 
-`pytest -q` → **62 passed in 4 min 24 s** (2026-11-29, Linux, Python 3.13,
+`pytest -q` → **75 passed in 3 min 51 s** (2026-11-29, Linux, Python 3.13,
 `requirements-lock.txt`; includes the cutoff-rule, pool, stop-on-empty, same-ground and
-line-of-sight sampling tests added that day). Not yet rerun on Windows.
+line-of-sight sampling tests, and the synthetic-source tests, added that day). Not yet rerun on
+Windows.
+
+**Synthetic rung-1 reference data.** Until real rung-1 data exists, `sim/sources/` builds a
+synthetic stand-in for each of the three kinds it could come from (published hit and kill curves,
+higher-fidelity model runs with detection, noisy instrumented training logs), frozen and
+hash-checked under `data/synthetic_rung1/`. Hit and kill values are the repo's notional truth;
+detection and data-quality values are cited from open literature where a source exists, and every
+parameter is labelled cited, repo or chosen. Rung 1 recovers the truth from the curves, shifts the
+AT team's kill probability against the hi-fi runs (structural discrepancy), and gets three of four
+parameters wrong from the training logs taken at face value. See
+[docs/synthetic-sources.md](docs/synthetic-sources.md).
 
 ---
 

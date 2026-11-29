@@ -1,0 +1,47 @@
+{
+ "code_version": "git:dc26596+dirty",
+ "dirty_source": [
+  "data/synthetic_rung1/curves_hit.csv",
+  "data/synthetic_rung1/curves_pk.csv",
+  "data/synthetic_rung1/curves_reference.csv",
+  "data/synthetic_rung1/hifi_reference.csv",
+  "data/synthetic_rung1/hifi_runs.csv",
+  "data/synthetic_rung1/hifi_shots.csv",
+  "data/synthetic_rung1/instrumented_events.csv",
+  "data/synthetic_rung1/instrumented_exercises.csv",
+  "data/synthetic_rung1/instrumented_reference.csv",
+  "data/synthetic_rung1/manifest.json",
+  "scripts/make_synthetic_sources.py",
+  "sim/sources/__init__.py",
+  "sim/sources/curves.py",
+  "sim/sources/frozen.py",
+  "sim/sources/hifi.py",
+  "sim/sources/instrumented.py",
+  "sim/sources/registry.py"
+ ],
+ "seeds": {
+  "curves": 20261129,
+  "hifi": 20261129,
+  "instrumented": 20261130
+ },
+ "params_hash": {
+  "curves": "ceddacae95c2",
+  "hifi": "5ac9dd3e5449",
+  "instrumented": "fc5720b7dc80"
+ },
+ "terrain_key": "demo25",
+ "terrain_hash": "bbf2420bc2c20d6086c71d1c803c097ef25f9b930bf2ddb346cbdf14a7db8190",
+ "hifi_n_per_plan": 800,
+ "float_format": "%.6g",
+ "sha256": {
+  "curves_hit.csv": "c8add5233bc6511347eef25e6b6da72ee491d602f4bc61d7775d7e05e41eaa35",
+  "curves_pk.csv": "8ce578ee35b9eae91113340ebce3e3a07d0969c075f23804a706a4745fa49511",
+  "curves_reference.csv": "dd9f5d6ca04e19650aff60fb327521ef5a1f2f2961284f49f48e1ef8bc699b61",
+  "hifi_runs.csv": "d90479ed60bb860bf663dc926c4b4eca6cda200a44443d211bd838662c9a61fc",
+  "hifi_shots.csv": "8ab363e1724f163416ab76d219c6200d63830bcd7012f8f2340862bed9f78127",
+  "hifi_reference.csv": "8a0991af8d75bee4fa866cf36e7e038506e094b6dcfea08c923856275918ab46",
+  "instrumented_events.csv": "8f82b47d153f84e5a9ff396d78954433d54ca3b54de6a57f0e87d2631594222d",
+  "instrumented_exercises.csv": "1f9278285324df50b47b2d6bd3c0e60b840a9973d1f64377ca23bca64a2fe4f9",
+  "instrumented_reference.csv": "79a188491698fae0b71f529c18839f290cbcc5e7ecfd04051b34b6dfff69cb89"
+ }
+}
