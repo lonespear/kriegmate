@@ -61,7 +61,11 @@ def _greedy(scores, xy, k, spacing, exclude=(), rng=None, temperature=0.0):
         return []
     if temperature > 0 and rng is not None:
         scores = scores + temperature * rng.gumbel(size=len(scores))
-    order = np.argsort(-scores)
+    # Many cells tie on score (equal visibility fractions). NumPy's default sort orders ties
+    # differently on CPUs with and without AVX-512, which moved SBF/OP placement and the
+    # headline result between machines. Round away last-digit noise, then sort stably so ties
+    # always break by candidate order, which the seeded rng fixes.
+    order = np.argsort(-np.round(scores, 9), kind="stable")
     picks = [np.asarray(e) for e in exclude]
     chosen = []
     for o in order:

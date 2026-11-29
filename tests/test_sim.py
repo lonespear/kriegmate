@@ -1,11 +1,14 @@
 """Engine, terrain, scenario, and roster tests."""
+import os
+
 import numpy as np
 import pytest
 
 from sim.engine import choice_prob, concat_results, gumbel_choice, hit_prob, simulate
-from sim.scenario import Scenario, ScenarioConfig
-from sim.terrain import (BUILDING, FOREST, ROAD, WATER, Terrain, blank_terrain, demo_terrain, los_fraction,
-                         rasterize, synthetic_terrain)
+from sim.scenario import Scenario, ScenarioConfig, _greedy
+from sim.terrain import (BUILDING, DATA_DIR, DEMO_FROZEN, FOREST, ROAD, WATER, Terrain, blank_terrain,
+                         build_demo_terrain, demo_terrain, los_fraction, rasterize, synthetic_terrain,
+                         terrain_hash)
 from sim.units import COMPANY, DUEL, R_AT, R_INF, RUNG_ROSTERS, default_params
 from sim.vignettes import rung_config
 
@@ -76,6 +79,38 @@ def test_terrain_save_load_roundtrip(tmp_path):
     t.save(tmp_path / "t.npz")
     t2 = Terrain.load(tmp_path / "t.npz")
     assert np.array_equal(t.surface, t2.surface) and t2.name == t.name and t2.fetched_at == t.fetched_at
+
+
+# Pinned here on purpose, apart from sim/terrain.py: if the committed demo ground changes, this
+# fails until someone updates it deliberately (and reruns the results that cite the demo ground).
+FROZEN_DEMO_HASHES = {
+    25.0: "bbf2420bc2c20d6086c71d1c803c097ef25f9b930bf2ddb346cbdf14a7db8190",
+    12.5: "a2950e8085742f1ec67829d5c826b9b4630af2fb990b83141a0df7ef0ebe51aa",
+}
+
+
+def test_frozen_demo_terrain_hash():
+    for cell, expected in FROZEN_DEMO_HASHES.items():
+        fname = DEMO_FROZEN[cell][0]
+        raw = Terrain.load(os.path.join(DATA_DIR, fname), allow_pickle=False)
+        assert terrain_hash(raw) == expected, f"data/{fname} changed"
+        assert DEMO_FROZEN[cell][1] == expected
+        assert terrain_hash(demo_terrain(cell=cell)) == expected
+    assert demo_terrain().cell == 25.0
+
+
+def test_frozen_demo_terrain_matches_generator():
+    """The generator still makes the committed ground, up to last-digit rounding."""
+    frozen, fresh = demo_terrain(), build_demo_terrain()
+    assert np.array_equal(frozen.cls, fresh.cls)
+    assert np.allclose(frozen.ground, fresh.ground, rtol=0, atol=1e-9)
+    assert np.allclose(frozen.surface, fresh.surface, rtol=0, atol=1e-9)
+
+
+def test_greedy_breaks_ties_by_candidate_order():
+    scores = np.array([0.5, 1.0, 1.0, 1.0 + 1e-13, 0.2, 1.0])
+    xy = np.c_[np.arange(6) * 1000.0, np.zeros(6)]
+    assert _greedy(scores, xy, 4, 10.0) == [1, 2, 3, 5]
 
 
 def test_synthetic_terrain_descriptor_targets():
