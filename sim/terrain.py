@@ -315,6 +315,9 @@ def osm_terrain(lat0, lon0, half=2000.0, cell=25.0, name=""):
 
 
 # ------------------------------------------------------------------ synthetic ground
+REF_CELL = 25.0   # reference grid for the generator's stopping rules (see synthetic_terrain)
+
+
 def synthetic_terrain(half=2000.0, cell=25.0, seed=4, building_density=0.003, forest_share=0.07,
                       relief=30.0, road_density=0.016, river=True, name=None):
     """Synthetic ground at Null Island with controllable descriptors, for offline work and for
@@ -337,19 +340,30 @@ def synthetic_terrain(half=2000.0, cell=25.0, seed=4, building_density=0.003, fo
     t.ground = g
     cls = np.zeros((t.n, t.n), np.int8)
     fh = np.zeros((t.n, t.n))
+    # The random draws below must not depend on the cell size, so that every resolution rasterizes
+    # the same woods, roads and buildings and a cell-size comparison changes only the grid.
+    # Stopping rules are therefore evaluated on a fixed 25 m reference grid (identical to the
+    # actual grid at 25 m, so 25 m ground is unchanged). Before 2026-11-29 the stopping rules were
+    # evaluated on the actual grid, which gave the 12.5 m demo ground 3 extra roads and moved its
+    # buildings.
+    n_ref = int(round(2 * half / REF_CELL))
+    xr, yr = blank_terrain(0.0, 0.0, half, REF_CELL, "ref").cell_centres() if cell != REF_CELL else (x, y)
     # woods: blobs placed until the target share is met
-    target = forest_share * t.n * t.n
+    target = forest_share * n_ref * n_ref
+    in_wood = np.zeros(xr.shape, bool)
     tries = 0
-    while (cls == FOREST).sum() < target and tries < 60:
+    while in_wood.sum() < target and tries < 60:
         cx, cy = rng.uniform(-half * 0.9, half * 0.9, 2)
         rad = rng.uniform(150, 450)
-        blob = np.hypot(x - cx, (y - cy) * rng.uniform(0.6, 1.4)) < rad
+        sy = rng.uniform(0.6, 1.4)
+        in_wood |= np.hypot(xr - cx, (yr - cy) * sy) < rad
+        blob = np.hypot(x - cx, (y - cy) * sy) < rad
         cls[blob], fh[blob] = FOREST, 15.0
         tries += 1
     if river:
         _stroke(t, cls, fh, np.array([[1350, -half], [1300, 0], [1380, half]]), WATER, 0.0, 30)
     roads = [np.array([[-half, 0], [half, 0]]), np.array([[0, -half], [0, half]])]
-    n_extra = int(max(0, road_density * t.n * t.n / (2 * half / cell) - 2))
+    n_extra = int(max(0, road_density * n_ref - 2))
     for _ in range(n_extra):
         a = rng.uniform(-half, half, 2)
         b = rng.uniform(-half, half, 2)
@@ -357,7 +371,7 @@ def synthetic_terrain(half=2000.0, cell=25.0, seed=4, building_density=0.003, fo
     for k, line in enumerate(roads):
         _stroke(t, cls, fh, line, ROAD, 0.0, 12 if k < 2 else 8)
     # buildings: a village around the objective, sized to the target density
-    n_b = int(building_density * t.n * t.n * (cell / 25.0) ** 2)
+    n_b = int(building_density * n_ref * n_ref)
     placed, tries = 0, 0
     rmax = 250 + 40 * np.sqrt(n_b)
     while placed < n_b and tries < 20 * n_b + 50:
@@ -391,7 +405,7 @@ DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__
 DEMO_HALF, DEMO_SEED = 2000.0, 4
 DEMO_FROZEN = {   # cell size (m) -> (file under data/, sha256 from terrain_hash)
     25.0: ("demo_terrain_25m.npz", "bbf2420bc2c20d6086c71d1c803c097ef25f9b930bf2ddb346cbdf14a7db8190"),
-    12.5: ("demo_terrain_12p5m.npz", "a2950e8085742f1ec67829d5c826b9b4630af2fb990b83141a0df7ef0ebe51aa"),
+    12.5: ("demo_terrain_12p5m.npz", "b555a92c38c8994cfc03ee2b84c6920ba0f642cf247373633efb0f3d0d25d2e0"),
 }
 
 
@@ -438,12 +452,18 @@ def demo_terrain(half=DEMO_HALF, cell=25.0, seed=DEMO_SEED, frozen=True):
 
 
 # ------------------------------------------------------------------ line of sight
+LOS_STANDOFF = 18.75   # m: ground ignored next to each end of a sight line (0.75 cell at 25 m)
+
+
 def los_fraction(t, obs_xy, eye_h, tgt_xy, tgt_h, samples=160, chunk=4000):
     """Fraction of sampled target heights visible from each observer.
 
     obs_xy, tgt_xy: (P, 2); eye_h: (P,) metres above ground; tgt_h: (P, H) heights above ground.
-    Cells within ~one cell of either end are ignored so a unit's own building or wood line
-    doesn't block its own sight.
+    Ground within max(0.75 cell, LOS_STANDOFF) of either end is ignored so a unit's own building
+    or wood line doesn't block its own sight. That standoff is a physical distance, so it does not
+    shrink when the grid is refined. samples is a minimum: each chunk is sampled at least every
+    half cell along its longest line, so fine grids are not skipped over. Both rules leave 25 m
+    ground with sight lines under 2 km exactly as before (added 2026-11-29 for the cell-size study).
     """
     obs_xy, tgt_xy = np.asarray(obs_xy, float), np.asarray(tgt_xy, float)
     P = len(obs_xy)
@@ -451,17 +471,19 @@ def los_fraction(t, obs_xy, eye_h, tgt_xy, tgt_h, samples=160, chunk=4000):
     tgt_h = np.asarray(tgt_h, float)
     if tgt_h.ndim == 1:
         tgt_h = np.broadcast_to(tgt_h, (P, len(tgt_h)))
-    tk = (np.arange(samples) + 0.5) / samples
     out = np.empty(P)
+    end = max(0.75 * t.cell, LOS_STANDOFF)
     for a in range(0, P, chunk):
         b = min(P, a + chunk)
         o, g = obs_xy[a:b], tgt_xy[a:b]
         d = np.hypot(*(g - o).T)
+        ns = max(samples, int(np.ceil(2.0 * d.max() / t.cell))) if len(d) else samples
+        tk = (np.arange(ns) + 0.5) / ns
         px = o[:, :1] + (g[:, :1] - o[:, :1]) * tk
         py = o[:, 1:] + (g[:, 1:] - o[:, 1:]) * tk
         surf = t.at(t.surface, px, py)
         along = d[:, None] * tk
-        valid = (along > 0.75 * t.cell) & (along < d[:, None] - 0.75 * t.cell)
+        valid = (along > end) & (along < d[:, None] - end)
         z0 = t.at(t.ground, o[:, 0], o[:, 1]) + eye_h[a:b]
         g1 = t.at(t.ground, g[:, 0], g[:, 1])
         req = np.where(valid, (surf - z0[:, None]) / tk + z0[:, None] - g1[:, None], -np.inf).max(1)

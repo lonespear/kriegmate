@@ -52,56 +52,62 @@
    "cell_m": 12.5,
    "tick_s": 30.0,
    "reps": 1500,
-   "p_win": 0.25866666666666666,
-   "p_win_lo": 0.23714237877703118,
-   "p_win_hi": 0.28142389311724303,
-   "blue_losses": 5.109333333333334,
-   "blue_losses_lo": 5.022828148655704,
-   "blue_losses_hi": 5.195838518010963,
-   "minutes": 5.394333333333333
+   "p_win": 0.31733333333333336,
+   "p_win_lo": 0.2942714189110946,
+   "p_win_hi": 0.34132846644534504,
+   "blue_losses": 4.928,
+   "blue_losses_lo": 4.839695035512521,
+   "blue_losses_hi": 5.016304964487479,
+   "minutes": 5.554333333333333
   },
   {
    "cell_m": 12.5,
    "tick_s": 15.0,
    "reps": 1500,
-   "p_win": 0.45866666666666667,
-   "p_win_lo": 0.43358783547853375,
-   "p_win_hi": 0.4839566641276679,
-   "blue_losses": 4.164,
-   "blue_losses_lo": 4.063044322297759,
-   "blue_losses_hi": 4.264955677702241,
-   "minutes": 5.019666666666667
+   "p_win": 0.5693333333333334,
+   "p_win_lo": 0.5441290486149497,
+   "p_win_hi": 0.5941834036585185,
+   "blue_losses": 3.7146666666666666,
+   "blue_losses_lo": 3.6073597684973464,
+   "blue_losses_hi": 3.8219735648359867,
+   "minutes": 5.035833333333334
   },
   {
    "cell_m": 12.5,
    "tick_s": 7.5,
    "reps": 1500,
-   "p_win": 0.6106666666666667,
-   "p_win_lo": 0.5857384250715076,
-   "p_win_hi": 0.6350295275957589,
-   "blue_losses": 3.457333333333333,
-   "blue_losses_lo": 3.351724394978053,
-   "blue_losses_hi": 3.5629422716886134,
-   "minutes": 4.640416666666667
+   "p_win": 0.6626666666666666,
+   "p_win_lo": 0.6383515859953754,
+   "p_win_hi": 0.686150705876992,
+   "blue_losses": 3.050666666666667,
+   "blue_losses_lo": 2.9404670924093845,
+   "blue_losses_hi": 3.160866240923949,
+   "minutes": 4.582
   },
   {
    "cell_m": 12.5,
    "tick_s": 3.75,
    "reps": 1500,
-   "p_win": 0.6486666666666666,
-   "p_win_lo": 0.6241561301795947,
-   "p_win_hi": 0.6724176857529379,
-   "blue_losses": 3.272666666666667,
-   "blue_losses_lo": 3.1685139260894997,
-   "blue_losses_hi": 3.376819407243834,
-   "minutes": 4.451625
+   "p_win": 0.718,
+   "p_win_lo": 0.6946940458987073,
+   "p_win_hi": 0.7401922223072935,
+   "blue_losses": 2.707333333333333,
+   "blue_losses_lo": 2.597348145319467,
+   "blue_losses_hi": 2.8173185213471994,
+   "minutes": 4.409875
   }
  ],
  "manifests": [
   {
-   "created": "2026-11-29T18:12:11+00:00",
-   "code_version": "git:16d24f5",
-   "dirty_source": [],
+   "created": "2026-11-29T18:57:27+00:00",
+   "code_version": "git:f0f5e96+dirty",
+   "dirty_source": [
+    "data/demo_terrain_12p5m.npz",
+    "scripts/calibrate_ladder.py",
+    "sim/calibrate.py",
+    "sim/terrain.py",
+    "sim/vignettes.py"
+   ],
    "params_hash": "6dc2387fb8f9",
    "seed": [
     7
@@ -174,9 +180,15 @@
    ]
   },
   {
-   "created": "2026-11-29T18:12:22+00:00",
-   "code_version": "git:16d24f5",
-   "dirty_source": [],
+   "created": "2026-11-29T18:57:43+00:00",
+   "code_version": "git:f0f5e96+dirty",
+   "dirty_source": [
+    "data/demo_terrain_12p5m.npz",
+    "scripts/calibrate_ladder.py",
+    "sim/calibrate.py",
+    "sim/terrain.py",
+    "sim/vignettes.py"
+   ],
    "params_hash": "6dc2387fb8f9",
    "seed": [
     7
@@ -216,8 +228,8 @@
     "half": 2000.0,
     "cell": 12.5,
     "fetched_at": "",
-    "surface_hash": "1d62af5c3dc5",
-    "terrain_hash": "a2950e8085742f1ec67829d5c826b9b4630af2fb990b83141a0df7ef0ebe51aa"
+    "surface_hash": "eb7d0fe23a1d",
+    "terrain_hash": "b555a92c38c8994cfc03ee2b84c6920ba0f642cf247373633efb0f3d0d25d2e0"
    },
    "versions": {
     "python": "3.13.18",

@@ -85,7 +85,7 @@ def test_terrain_save_load_roundtrip(tmp_path):
 # fails until someone updates it deliberately (and reruns the results that cite the demo ground).
 FROZEN_DEMO_HASHES = {
     25.0: "bbf2420bc2c20d6086c71d1c803c097ef25f9b930bf2ddb346cbdf14a7db8190",
-    12.5: "a2950e8085742f1ec67829d5c826b9b4630af2fb990b83141a0df7ef0ebe51aa",
+    12.5: "b555a92c38c8994cfc03ee2b84c6920ba0f642cf247373633efb0f3d0d25d2e0",
 }
 
 
@@ -105,6 +105,46 @@ def test_frozen_demo_terrain_matches_generator():
     assert np.array_equal(frozen.cls, fresh.cls)
     assert np.allclose(frozen.ground, fresh.ground, rtol=0, atol=1e-9)
     assert np.allclose(frozen.surface, fresh.surface, rtol=0, atol=1e-9)
+
+
+def test_synthetic_ground_is_the_same_at_every_cell_size():
+    """The generator draws the same woods, roads and buildings at every resolution, so a
+    cell-size comparison changes only the grid (before 2026-11-29 the 12.5 m demo ground had three
+    extra roads and different buildings)."""
+    a = synthetic_terrain(half=1000, cell=25.0, seed=4)
+    b = synthetic_terrain(half=1000, cell=12.5, seed=4)
+    c = synthetic_terrain(half=1000, cell=6.25, seed=4)
+    n = a.n
+    blocks = b.cls.reshape(n, 2, n, 2)
+    assert (blocks == a.cls[:, None, :, None]).mean() > 0.95
+    for k, fine in ((FOREST, c), (BUILDING, c)):
+        share_b, share_c = (b.cls == k).mean(), (fine.cls == k).mean()
+        assert abs(share_b - share_c) < 0.25 * share_b + 1e-4
+    assert np.allclose(a.ground, b.ground[::2, ::2], atol=5.0)     # same hills, sampled finer
+
+
+def test_los_samples_every_half_cell_on_fine_grids():
+    """A one-cell wall on a 3.125 m grid blocks a 1.8 km sight line. With a fixed 160 samples the
+    samples were 11 m apart and stepped over it."""
+    t = blank_terrain(0, 0, 1000, 3.125, "test")
+    i, j = t.xy_to_ij(np.zeros(400), np.linspace(-600, 600, 400))
+    t.surface[i, j] = 10.0
+    obs, tgt = np.array([[-900.0, 0.0]]), np.array([[900.0, 0.0]])
+    assert los_fraction(t, obs, [1.7], tgt, np.array([[1.0, 2.0]]))[0] == 0.0
+
+
+def test_los_standoff_does_not_shrink_with_the_cell():
+    """Cover within LOS_STANDOFF of the observer is ignored at any cell size, so a unit at the
+    edge of a wood can see out on a fine grid too (before, the ignored stretch was 0.75 cell, so
+    2.3 m at 3.125 m cells)."""
+    from sim.terrain import LOS_STANDOFF
+    for cell in (6.25, 3.125):
+        t = blank_terrain(0, 0, 1000, cell, "test")
+        x = np.arange(-500, -500 + LOS_STANDOFF - 2, cell / 2)
+        i, j = t.xy_to_ij(x, np.zeros_like(x))
+        t.surface[i, j] = 15.0                                # trees right in front of the observer
+        v = los_fraction(t, np.array([[-500.0, 0.0]]), [2.0], np.array([[500.0, 0.0]]), np.array([[2.0]]))
+        assert v[0] == 1.0, cell
 
 
 def test_greedy_breaks_ties_by_candidate_order():

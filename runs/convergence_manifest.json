@@ -3,13 +3,19 @@
  "args": {
   "reps": 1500,
   "seed": 7,
-  "out": "runs/convergence.json"
+  "out": "/home/user/runs_wip/conv1500.json"
  },
  "per_cell": [
   {
-   "created": "2026-11-29T18:12:11+00:00",
-   "code_version": "git:16d24f5",
-   "dirty_source": [],
+   "created": "2026-11-29T18:57:27+00:00",
+   "code_version": "git:f0f5e96+dirty",
+   "dirty_source": [
+    "data/demo_terrain_12p5m.npz",
+    "scripts/calibrate_ladder.py",
+    "sim/calibrate.py",
+    "sim/terrain.py",
+    "sim/vignettes.py"
+   ],
    "params_hash": "6dc2387fb8f9",
    "seed": [
     7
@@ -82,9 +88,15 @@
    ]
   },
   {
-   "created": "2026-11-29T18:12:22+00:00",
-   "code_version": "git:16d24f5",
-   "dirty_source": [],
+   "created": "2026-11-29T18:57:43+00:00",
+   "code_version": "git:f0f5e96+dirty",
+   "dirty_source": [
+    "data/demo_terrain_12p5m.npz",
+    "scripts/calibrate_ladder.py",
+    "sim/calibrate.py",
+    "sim/terrain.py",
+    "sim/vignettes.py"
+   ],
    "params_hash": "6dc2387fb8f9",
    "seed": [
     7
@@ -124,8 +136,8 @@
     "half": 2000.0,
     "cell": 12.5,
     "fetched_at": "",
-    "surface_hash": "1d62af5c3dc5",
-    "terrain_hash": "a2950e8085742f1ec67829d5c826b9b4630af2fb990b83141a0df7ef0ebe51aa"
+    "surface_hash": "eb7d0fe23a1d",
+    "terrain_hash": "b555a92c38c8994cfc03ee2b84c6920ba0f642cf247373633efb0f3d0d25d2e0"
    },
    "versions": {
     "python": "3.13.18",

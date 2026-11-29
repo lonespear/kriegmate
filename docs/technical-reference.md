@@ -54,6 +54,7 @@ sim/
 scripts/
   headline.py             the README's worked result: one paired COA comparison with CRN
   convergence.py          tick/cell convergence sweep
+  cell_size.py            SBF vs Maneuver at four cell sizes on six terrains (section 10.1)
   brigade_table.py        the six-pairing brigade table, every rate with an interval
   calibrate_ladder.py     climb the ladder on a sampled terrain library, write a report
   doe_sobol.py            sensitivity analysis for one rung
@@ -133,6 +134,14 @@ settings are the knobs the terrain sampler turns (section 8.3). `demo_terrain()`
 offline valley used by the app and the tests; at its default size it is loaded from a committed
 file (section 11).
 
+**The same seed gives the same ground at every cell size.** Every random draw (wood centres,
+radii and shapes, the number of extra roads, building positions) is made on a fixed 25 m
+reference grid (`REF_CELL`), and only the rasterization uses the requested cell. Before
+2026-11-29 the counts scaled with the number of cells, so a 12.5 m demo grid had three more roads
+and its buildings in different places than the 25 m grid: a cell-size sweep compared different
+ground, not the same ground at two resolutions. The 25 m ground is unchanged by the fix; the
+12.5 m demo file was regenerated.
+
 ### 3.4 Line of sight (`los_fraction`)
 
 `los_fraction(t, obs_xy, eye_h, tgt_xy, tgt_h, samples=160)` casts a ray from observer eye
@@ -143,8 +152,17 @@ used everywhere below: a 0.33 means one of three sample heights is visible, so a
 one-third exposed. A building's own footprint does not block a unit standing in it; Red in a
 building fights from 3 m up (`BUILDING_FLOOR`).
 
+**Sampling resolution.** Each ray is sampled at least every half cell
+(`max(samples, ceil(2 d / cell))` points at the midpoints of equal steps), so a finer grid is
+actually read at its own resolution; with a fixed 160 samples a 2 km ray on a 3.125 m grid
+skipped four cells in five. Samples within `LOS_STANDOFF` = 18.75 m of either end (or 0.75 cell,
+if larger) are ignored, so the ground under the observer's and target's own feet does not block,
+and that standoff no longer shrinks as the cell does. On the 25 m grid with sight lines under
+2 km (the demo's longest is 1996 m) both rules reproduce the old sampling exactly.
+
 Cost: one ray per (observer point, target unit, target height). Scenario construction on the
-default grid takes a few seconds, dominated by these rays.
+default grid takes a few seconds, dominated by these rays, and grows with the number of
+samples per ray at finer cells.
 
 ---
 
@@ -538,17 +556,49 @@ I(θ) = |E[f(θ)] − z| / sqrt( Var_mc + Var_ref + Var_disc )
 
 with `Var_mc` the simulator's Monte Carlo variance at θ, `Var_ref` the reference's, and
 `Var_disc` the model-discrepancy variance you tolerate (`disc_frac` of the reference value plus
-0.02 absolute for proportions, 0.1 minute for times). θ is **not ruled out yet (NROY)** when the
-largest I over all outputs is below `threshold` (3, the Pukelsheim three-sigma rule). Each wave
-samples a Latin hypercube inside the current box, evaluates I, and shrinks the box to the hull
-of the NROY points (never below `shrink_floor` per side). If nothing survives, the best 20% are
-kept so the wave can continue and the log says so.
+0.02 absolute for proportions, 0.1 minute for times; `--disc-frac`, `--disc-abs`).
 
-`run_ladder(rungs, terrains, reference, ...)` climbs: at each rung only that rung's `FREE`
-parameters vary; after its waves the centre of the NROY box is written into `P` and the box is
-recorded in `state.fixed` for the rungs above. `save_state` writes `state.json`.
+**Cutoff rule.** θ is **not ruled out yet (NROY)** when its implausibilities pass a cutoff rule
+built so the true parameters are ruled out at most `alpha` (default 0.05) of the time, however
+many outputs there are (`implausibility_cutoff`, `rule_statistic`, `--rule`):
 
-`nroy_samples(wave, specs, k)` draws parameter vectors from the final box for prediction.
+| rule | rules θ out when | false rejection of the truth |
+|---|---|---|
+| `bonferroni` (default) | max I > max(3, z₁₋α/(2n)): 3.23 at n = 40, 3.39 at 72, 3.45 at 88 | ≤ α under any dependence between outputs |
+| `kth` | the k-th largest I > 3, k the smallest with P(Bin(n, 0.0027) ≥ k) ≤ α (k = 2 at n = 40–88) | α if outputs are independent; more if they move together |
+| `max3` | max I > 3 (the rule used until 2026-11-29) | 1 − 0.9973ⁿ: 0.10 at n = 40, 0.18 at 72, 0.21 at 88 |
+
+The old rule applied a single-output three-sigma cut to the largest of up to 88 outputs, so it
+ruled out the truth one time in five at rung 2. Appendix A.13 has the derivation.
+
+**Waves.** Each wave samples a Latin hypercube inside the current box (the first wave inside the
+prior), evaluates every output's I with `point_implausibilities`, applies the rule, and shrinks
+the box to the hull of the NROY points (never below `shrink_floor` per side). Seeds are
+`SeedSequence` entropy lists (seed, rung, wave, point), so no two points or waves share draws.
+
+**An empty wave stops the climb.** If no candidate passes, `history_match` raises
+`NoPlausibleParameters` naming the rung, wave, smallest statistic reached, the cutoff, and the
+outputs worst at the best candidate. `calibrate_ladder.py` writes that to `stopped.json` and exits
+with status 2. Until 2026-11-29 the code kept the best 20% and carried on, which hides a model or
+variance problem behind a box that looks like an answer.
+
+**The ladder carries a pool, not a point.** `run_ladder(rungs, terrains, reference, ...)`
+climbs: at each rung only that rung's `FREE` parameters are sampled, and every candidate is
+paired with a row drawn from the pool of NROY vectors left by the rungs below
+(`history_match(..., carry=(names, pool))`). The NROY joint vectors of every wave become the next
+rung's pool (`pool_from_waves`), so lower-rung uncertainty and correlations travel up the ladder.
+`state.P` is the pool row with the smallest rule statistic (for the app and any single-point use),
+`state.fixed` records each parameter's pool range, and `save_state` writes `state.json` with the
+pool. Until 2026-11-29 each rung passed up only the centre of its box, as if the lower rungs
+were known exactly.
+
+`truth_rejection(P_true, rung, ...)` checks the rule against a synthetic truth: it runs the
+simulator at the true parameters `k` times with fresh seeds, and reports mean I² (≈1 when the
+denominator is right) and how often each rule rules the truth out
+(`calibrate_ladder.py --truth-check K [--truth-disc none]`).
+
+`nroy_samples(wave, specs, k)` draws parameter vectors from a wave's box; prediction now uses the
+pool instead (section 8.6).
 
 ### 8.5 Reference sources
 
@@ -574,7 +624,7 @@ terrain library (fetch the real ground for the training area), and run
   the overlap between the last two waves' ranges. Flagged stable when overlap > 0.7 and the
   width stopped shrinking (last / first > 0.5).
 - `coverage_report(state, ...)`: on **held-out** terrains, predict each reference output with
-  `k_theta` draws from the final NROY boxes plus Monte Carlo and reference noise, form the
+  `k_theta` draws from the final pool of NROY vectors plus Monte Carlo and reference noise, form the
   central 90% prediction interval, and report the fraction of reference outputs it covers.
   Target: close to 0.90. Much lower means the model or its discrepancy term is wrong; much
   higher means the NROY region is too loose to be useful.
@@ -587,17 +637,57 @@ several waves means those outputs do not constrain those parameters.
 
 ### 8.7 What the demo run showed
 
-`python scripts/calibrate_ladder.py --rungs 1 2 --terrains 5 --keep 4 --reps 200 --design 20 --waves 2`
-(three training terrains, one held out, synthetic reference). **These figures are not committed
-and were not regenerated in the 2026-09-18 pass**; rerun the command before quoting them. Note
-also what the run checks: the reference is produced by this same engine, so a successful recovery
-validates the calibration pipeline, not the combat model.
+Rerun on 2026-11-29 after the three history-matching fixes (cutoff rule, pool carried up, stop on
+empty). The reference is produced by this same engine at hidden parameters, so a successful
+recovery validates the calibration pipeline, not the combat model.
 
-- Rung 1: NROY volume 0.086 → 0.072 of the prior after two waves; all four truths inside.
-- Rung 2: NROY volume 0.76 → 0.56; truths inside, but `lam_blue`, `lam_red`, `b_threat` spanned
-  almost their whole prior. Aggregate outcomes do not identify choice-model parameters; see 15.
-- Held-out 90% coverage: 0.90 over 31 outputs.
+`python scripts/calibrate_ladder.py --rungs 1 2 --truth-check 20 --out runs/ladder_rung12`
+(defaults: six candidate terrains, five kept, four training and one held out; 300 replications,
+40 points per wave, two waves, Bonferroni rule at alpha = 0.05). Committed as
+`runs/ladder_rung12/` (state with the pool, recovery, stability, coverage, truth check, log,
+manifest).
+
+- Rung 1 (40 outputs, cutoff 3.23): 10/40 then 33/40 points NROY; box volume 0.149 → 0.129 of
+  the prior. All four truths inside the pool.
+- Rung 2 (88 outputs, cutoff 3.45), carrying 43 rung-1 vectors: 33/40 and 32/40 NROY; box volume
+  0.80 → 0.67. 65 joint vectors in the final pool, all ten truths inside its ranges. `lam_blue`,
+  `lam_red`, `k_det` and `b_threat` span nearly their whole priors: aggregate outcomes do not
+  identify the targeting parameters (section 15).
+- Held-out 90% coverage: 1.00 over 33 outputs on one held-out terrain. Above 0.90, which says
+  the predictive intervals are wide, as expected when four parameters span their priors.
 - Error trend: not computable with one held-out terrain (needs ≥ 2).
+
+**False rejection of the truth.** `--truth-check K --truth-disc none --truth-only` runs the
+simulator K times at the hidden truth with fresh seeds and no discrepancy term, so each I should
+behave like |N(0, 1)|. With `--truth-fresh-ref` each check also draws a new synthetic reference,
+which measures the rule's marginal rate (the one alpha refers to); without it every check is
+scored against the same reference draw, which is the position of anyone with one real data set.
+K = 100, 300 replications per output, reference 900:
+
+| rung | outputs | reference | mean I² | max I > 3 (old) | Bonferroni (new default) | k-th largest |
+|---|---|---|---|---|---|---|
+| 1 | 40 | one draw | 0.97 | 10/100 | 4/100 | 1/100 |
+| 2 | 88 | one draw | 1.08 | 33/100 | 13/100 | 15/100 |
+| 2 | 88 | fresh each check | 0.99 | 24/100 | 10/100 | 13/100 |
+
+Committed as `runs/truth_check_rung1.json`, `runs/truth_check_rung2.json` and
+`runs/truth_check_rung2_fresh.json`, with logs.
+
+- **Rung 1: the fix works.** The old rule's 10/100 matches 1 − 0.9973⁴⁰ = 0.10; Bonferroni gives
+  4/100.
+- **Rung 2: the fix more than halves the error but does not reach 5%.** Mean I² ≈ 1 says the
+  denominators are right on average, so the excess is in the tails: the rule assumes each I is
+  close to |N(0, 1)|, and some outputs have heavier tails. Hit rates beyond 1000 m account for
+  most of the excess (14 of 37 exceedances with fresh references, 37 of 55 with one draw); they
+  rest on about 18–50 shots per 300 replications, where the delta-method normal approximation
+  for a ratio is poor. A per-output diagnostic (30 seeds against the one draw; not committed)
+  found the median ratio of empirical to delta-method variance between 0.8 and 1.35 for every
+  metric (1.43 for the sparsest output), and two outputs whose single reference draw sat 2.5–2.8
+  of its own standard errors off, which is why the one-draw rate is higher still. Fix still to make: merge range bands or require a minimum shot count before a
+  hit rate enters history matching (section 16).
+- **The default discrepancy term hid all of this.** With the default discrepancy (5% of the
+  reference plus 0.02) mean I² falls to about 0.26 and every rule rarely rejects the truth
+  (k = 20 checks in `runs/ladder_rung12/truth_check.json`).
 
 ---
 
@@ -636,8 +726,9 @@ correctly refused to trust those indices.
 `scripts/convergence.py` reruns one COA pair (SBF, recon + fires, Late Red, offline demo ground,
 seed 7) at four tick lengths and two cell sizes, and writes the table plus a run manifest.
 
-Regenerated on 2026-11-29, after the placement tie-break fix, with `python scripts/convergence.py --reps 1500`; committed as
-`runs/convergence.json` and `runs/convergence_manifest.json`.
+Regenerated on 2026-11-29, after the synthetic-ground and line-of-sight fixes (sections 3.3,
+3.4), with `python scripts/convergence.py --reps 1500`; committed as `runs/convergence.json` and
+`runs/convergence_manifest.json`.
 
 | cell (m) | tick (s) | n | P(win) [95%] | Blue losses [95%] | minutes |
 |---|---|---|---|---|---|
@@ -645,10 +736,10 @@ Regenerated on 2026-11-29, after the placement tie-break fix, with `python scrip
 | 25.0 | 15.00 | 1500 | 0.587 [0.562, 0.611] | 3.72 [3.63, 3.82] | 4.9 |
 | 25.0 | 7.50 | 1500 | 0.716 [0.693, 0.738] | 3.00 [2.90, 3.10] | 4.5 |
 | 25.0 | 3.75 | 1500 | 0.714 [0.691, 0.736] | 2.97 [2.87, 3.07] | 4.3 |
-| 12.5 | 30.00 | 1500 | 0.259 [0.237, 0.281] | 5.11 [5.02, 5.20] | 5.4 |
-| 12.5 | 15.00 | 1500 | 0.459 [0.434, 0.484] | 4.16 [4.06, 4.26] | 5.0 |
-| 12.5 | 7.50 | 1500 | 0.611 [0.586, 0.635] | 3.46 [3.35, 3.56] | 4.6 |
-| 12.5 | 3.75 | 1500 | 0.649 [0.624, 0.672] | 3.27 [3.17, 3.38] | 4.5 |
+| 12.5 | 30.00 | 1500 | 0.317 [0.294, 0.341] | 4.93 [4.84, 5.02] | 5.6 |
+| 12.5 | 15.00 | 1500 | 0.569 [0.544, 0.594] | 3.71 [3.61, 3.82] | 5.0 |
+| 12.5 | 7.50 | 1500 | 0.663 [0.638, 0.686] | 3.05 [2.94, 3.16] | 4.6 |
+| 12.5 | 3.75 | 1500 | 0.718 [0.695, 0.740] | 2.71 [2.60, 2.82] | 4.4 |
 
 **Tick.** At 25 m cells the 15 s tick is not converged: P(win) moves 0.13 from 15 s to 7.5 s,
 while 7.5 s and 3.75 s agree within their intervals (0.716 vs 0.714). The mechanism is
@@ -656,31 +747,68 @@ simultaneity: within a tick every live unit fires, including units that die that
 ticks let more of Red's first volley land before Blue's kills take effect. `TICK_DEFAULT = 7.5`
 as a result; `TICK_S = 15` stays the reference tick for parameter statements, and the app exposes
 the tick so the check can be repeated on any ground. Report results at 7.5 s; treat 15 s runs as
-fast previews. At 12.5 m cells even 7.5 s has not settled (0.611 -> 0.649 at 3.75 s, intervals
-barely overlapping): a finer grid needs a finer tick.
+fast previews. At 12.5 m cells 7.5 s has not settled (0.663 → 0.718 at 3.75 s, intervals not
+overlapping): a finer grid needs a finer tick.
 
-**Cell size is not converged.** P(win) differs by 0.105 at 7.5 s and 0.065 at 3.75 s between
-25 m and 12.5 m cells, with non-overlapping intervals at every tick length; Blue losses differ by
-0.3–0.5 of a vehicle. This is the largest single numerical artifact in the model - larger than
-the effects the simulation is built to measure. The mechanism is line-of-sight sampling: a finer
-grid resolves small terrain features that break sight lines. Consequence: absolute probabilities
-from this model are cell-size artifacts as much as they are model outputs, and paired comparisons
-at a fixed cell size are the only outputs with a defensible reading - and their stability across
-cell sizes has not been tested. Carrying the sweep to 6.25 m and 3.125 m, or replacing
-grid-sampled LOS with an exact vector method, is the top open verification item (section 16).
+**Cell size.** At 3.75 s the 25 m and 12.5 m grids agree on P(win) (0.714 vs 0.718); Blue losses
+differ by 0.26 of a vehicle. At 7.5 s the 0.053 gap is the 12.5 m grid's unconverged tick.
 
-> **Correction (2026-09-18).** This section previously reported the 12.5 m rows as
-> 0.261 / 0.487 / 0.621 / 0.655 and concluded that "cell size matters less (about 0.05 in P(win)
-> between 25 m and 12.5 m at fine ticks)". Those numbers do not reproduce from
-> `scripts/convergence.py` at the stated seed, and the conclusion was wrong in magnitude
-> (0.14-0.17, not 0.05) and in consequence. The superseded numbers had no surviving provenance
-> and have been deleted rather than reconciled.
->
-> **Update (2026-11-29).** Both versions are reproducible: the deleted rows are what the script
-> gave on a CPU with AVX-512, the replacement rows what it gave without (the Windows run). NumPy's
-> default sort ordered tied SBF/OP placement scores differently on the two, so the tanks went to
-> different cells. `_greedy` now rounds scores and sorts stably, and the table above is what every
-> machine produces after that fix.
+> **Correction (2026-11-29).** This section previously reported the 12.5 m rows as
+> 0.259 / 0.459 / 0.611 / 0.649 and called cell size the largest numerical artifact in the
+> model. Most of that gap came from `synthetic_terrain` building different ground at 12.5 m
+> (section 3.3). The two earlier corrections to these rows (2026-09-18, and the AVX-512
+> tie-breaking update) are superseded and remain in the git history.
+
+### 10.1 Cell size and the COA ranking
+
+`scripts/cell_size.py` runs the paired SBF-vs-Maneuver comparison (recon and fires on, Late Red,
+tick 7.5 s, 2000 replications per COA per cell, common random numbers) on the demo ground
+(terrain seed 4) and terrain seeds 11–15, at 25, 12.5, 6.25 and 3.125 m. Four placement modes:
+
+- `--plans 0`: the deterministic best-scored plan, remade on each grid
+  (`runs/cell_size_det.json`).
+- `--plans 0 --pin`: the 25 m plan's world positions for Red, SBF and OP, snapped to the nearest
+  cell of each finer grid; routes are still computed on each grid (`runs/cell_size_pinned.json`).
+- `--plans 8 --sample blue --temperature 0.05`: Red's deterministic plan; SBF and OP cells drawn
+  with Gumbel noise of scale 0.05 on scores that run from about 0 to 1.2, so picks stay among
+  near-best cells (`runs/cell_size_blue.json`).
+- `--plans 8 --temperature 0.5`: Red, SBF and OP all drawn with scale-0.5 noise, close to
+  uniform over the candidate cells (`runs/cell_size_wide.json`; run before the `--sample` and
+  `--temperature` options existed, so its args omit them).
+
+SBF − Maneuver, P(win), each about ±0.02:
+
+| terrain | mode | 25 m | 12.5 m | 6.25 m | 3.125 m |
+|---|---|---|---|---|---|
+| 4 (demo) | re-planned | +0.051 | +0.006 | +0.083 | −0.028 |
+| 4 (demo) | pinned | +0.051 | +0.061 | +0.080 | +0.074 |
+| 4 (demo) | Blue near-best | −0.061 | +0.029 | +0.051 | −0.025 |
+| 4 (demo) | wide | −0.233 | −0.245 | −0.182 | −0.220 |
+| 11 | re-planned / pinned | +0.011 / +0.011 | −0.149 / −0.006 | −0.192 / −0.052 | −0.205 / −0.037 |
+| 12 | re-planned / pinned | +0.076 / +0.076 | −0.016 / −0.015 | −0.002 / −0.076 | −0.018 / −0.021 |
+| 13 | re-planned / pinned | −0.085 / −0.085 | −0.040 / −0.001 | −0.070 / −0.133 | −0.155 / −0.087 |
+| 14 | re-planned / pinned | +0.011 / +0.011 | +0.011 / +0.013 | −0.387 / +0.046 | −0.319 / +0.042 |
+| 15 | re-planned / pinned | −0.208 / −0.208 | −0.083 / −0.181 | −0.351 / −0.174 | −0.147 / −0.086 |
+
+Findings:
+
+- **Re-planned, the sign flips across cell sizes on four of six terrains** (4, 11, 12, 14).
+- **Pinned, it does not**, except on terrain 12, where Blue almost never wins (P(win) 0.06–0.22).
+  On the demo ground SBF stays ahead by 0.05–0.08 at every cell size. The flips come from the
+  planner choosing different cells on different grids, not from grid-sampled line of sight, so
+  an exact vector LOS method is not indicated.
+- **SBF's edge on the demo ground depends on its exact cells.** Among near-best SBF and OP cells
+  SBF falls from 0.701 to 0.601 at 25 m and Maneuver leads; sampling Red widely too gives
+  Maneuver a lead of 0.14–0.29 on every informative terrain at every cell size, against weaker
+  defenses (Maneuver P(win) 0.91–0.99).
+- **Levels are not converged.** Pinned, SBF's P(win) on the demo ground is 0.701, 0.899, 0.911,
+  0.915 from 25 m to 3.125 m; on terrain 15 it is still moving at 3.125 m (0.545 → 0.840). Part of
+  the jump from 25 m is that a defender placed on the 25 m grid can lose building cover when
+  snapped to a finer grid, whose building footprints are smaller.
+
+Consequence: a paired comparison is a statement about the plan it was run with. To compare COAs
+in general, the plan distribution must be defined in world coordinates (so it does not move with
+the grid) and the comparison reported over it (section 16).
 
 ---
 
@@ -726,8 +854,9 @@ All scripts add the repository root to `sys.path`, so run them from anywhere.
 |---|---|---|---|
 | `scripts/headline.py` | the README's worked result: one paired COA comparison with CRN | `--reps 2000 --seed 1 --tick 7.5 --out runs/headline.json` | printed table + JSON + manifest |
 | `scripts/convergence.py` | tick/cell sweep (section 10) | `--reps 2000 --seed 7 --out runs/convergence.json` | printed table + JSON + manifest |
+| `scripts/cell_size.py` | paired SBF vs Maneuver at several cell sizes on several terrains (10.1) | `--terrains 4 11 12 13 14 15 --cells 25 12.5 6.25 3.125 --reps 2000 --plans 0\|8 --sample both\|blue --temperature 0.5 --pin --jobs 4 --out runs/cell_size.json` | printed table + JSON + manifest |
 | `scripts/brigade_table.py` | the six-pairing brigade table with an interval on every rate (19.4) | `--reps 100 --seed 0 --terrain-seed 1 --out runs/brigade_table.json` | printed table + JSON |
-| `scripts/calibrate_ladder.py` | sample terrains, climb rungs, diagnostics | `--rungs 1 2 [3 4] --terrains 6 --keep 5 --reps 300 --design 40 --waves 2 --half 1500 --reference data.csv --seed 0 --out runs/<ts>` | `state.json`, `stability.json`, `coverage.json`, `error_trend.json`, `manifest.json`, `log.txt` |
+| `scripts/calibrate_ladder.py` | sample terrains, climb rungs, diagnostics | `--rungs 1 2 [3 4] --terrains 6 --keep 5 --reps 300 --design 40 --waves 2 --half 1500 --reference data.csv --seed 0 --rule bonferroni\|kth\|max3 --alpha 0.05 --disc-frac 0.05 --disc-abs 0.02 --truth-check K --truth-disc both\|default\|none --truth-fresh-ref --truth-only --out runs/<ts>` | `state.json` (with the pool), `recovery.json`, `stability.json`, `coverage.json`, `error_trend.json`, `truth_check.json`, `manifest.json`, `log.txt`; `stopped.json` and exit status 2 if a wave rules out everything |
 | `scripts/doe_sobol.py` | design, GP, Sobol for one rung | `--rung 1 --design 60 --reps 600 --out runs/sobol.json` | printed indices + JSON |
 | `scripts/compare_coas.py` | KN selection over the 8 Blue COAs | `--delta 0.03 --alpha 0.05 --n0 100 --plans 3 --red Late --max-n 6000` | printed table |
 
@@ -735,7 +864,9 @@ The brigade and entity scripts are also listed in 19.x. Run times measured on a 
 (Python 3.13, `requirements-lock.txt`): `convergence.py --reps 1500` about 2 min;
 `headline.py --reps 2000` under 1 min; `doe_sobol --rung 1 --design 24 --reps 300` about 1 min;
 `brigade_table.py --reps 100` about 25 min (the brigade engine runs 1.5–3 s per replication);
-the ladder demo in section 8.7 about 4 min; `compare_coas` with defaults a few minutes.
+the ladder demo in section 8.7 about 12 min, and a `cell_size.py` sweep of 6 terrains × 4 cells ×
+2000 replications 15–25 min with `--jobs 3` or 4 (both 2026-11-29 on a four-core cloud Linux
+machine shared with other runs); `compare_coas` with defaults a few minutes.
 Rungs 3–4 and larger designs scale linearly in replications × points × terrains × vignettes.
 
 **Committed artifacts.** `runs/headline.json`, `runs/convergence.json`,
@@ -787,23 +918,17 @@ and a multi-plan run.
 
 ## 14. Tests
 
-`python -m pytest -q` collects **47 tests**. Measured on 2026-09-18 (Python 3.13,
-`requirements-lock.txt`, laptop under load):
-
-- `pytest tests/test_sim.py tests/test_stats.py tests/test_calibration.py tests/test_brigade.py`
-  → **43 passed in 10 min 55 s**. This is the simulation and statistics suite; it backs every
-  verified claim in the README.
-- `pytest -q` earlier the same day → **46 passed in 9 min 21 s**, before
-  `tests/test_deck_json.py` was added. The four headless Streamlit app tests dominate the
-  wall-clock time.
+`python -m pytest -q` collects **62 tests**: **62 passed in 4 min 24 s** on 2026-11-29 (Linux,
+Python 3.13, `requirements-lock.txt`). The headless Streamlit app tests dominate the wall-clock
+time. Not yet rerun on Windows.
 
 `pytest.ini` sets `pythonpath = .`.
 
 | File | What it checks |
 |---|---|
-| `tests/test_sim.py` | LOS blocking, hit probability vs brute force, Gumbel-max vs logit probabilities, OSM rasterization on synthetic Overpass JSON, terrain save/load, synthetic descriptor targets, scenario tables, every rung roster builds and runs, stochastic vs deterministic placement, engine determinism and bounds, substream CRN under a mechanic switch, tick rescaling, result concatenation, harmless Red never kills, duel monotone in Red lethality (a regression vignette) |
+| `tests/test_sim.py` | the same synthetic ground at every cell size, LOS samples every half cell and keeps a fixed standoff on fine grids, LOS blocking, hit probability vs brute force, Gumbel-max vs logit probabilities, OSM rasterization on synthetic Overpass JSON, terrain save/load, synthetic descriptor targets, scenario tables, every rung roster builds and runs, stochastic vs deterministic placement, engine determinism and bounds, substream CRN under a mechanic switch, tick rescaling, result concatenation, harmless Red never kills, duel monotone in Red lethality (a regression vignette) |
 | `tests/test_stats.py` | Wilson coverage, Kaplan–Meier and Aalen–Johansen against exponential truths, KN selects the best of four Gaussian systems, shrinkage behaviour, sup-t wider than pointwise, sequential stopping, CRN diagnostic, ratio interval coverage |
-| `tests/test_calibration.py` | descriptors track terrain, design and train/holdout split, terrain library caching, ParamSpec round trip and apply, vignette metrics, history matching keeps a synthetic truth and shrinks, GP + Sobol recover a known additive function |
+| `tests/test_calibration.py` | descriptors track terrain, design and train/holdout split, terrain library caching, ParamSpec round trip and apply, vignette metrics, history matching keeps a synthetic truth and shrinks, GP + Sobol recover a known additive function, the cutoff rules' false-rejection rates (old rule ≈18% at 72 outputs, new rules ≤5%, Bonferroni also with duplicated outputs), an impossible reference stops the climb and names the output, the lower-rung pool is carried up rather than a point, vignettes accept sequence seeds, the truth check can draw a fresh reference each time |
 | `tests/test_app.py` | headless app: load, run, sliders, segmented controls, simultaneous-band toggle, play; multi-plan run |
 | `tests/test_brigade.py` | PK derivation ordering, nation catalogs run in the entity engine, force structure with all functional battalions and scaling, brigade engine determinism and force-ratio monotonicity, obstacles depend on engineers, aviation losses bounded, correction loads, coarse OSM rasterizer, every COA and nation pair runs, terrain wrapping, zero-sum LP and bootstrap |
 | `tests/test_app_brigade.py` | headless brigade app: run a pairing, move the playback slider, solve the game |
@@ -838,10 +963,14 @@ terrain library to check that fixed parameters do not drift (section 15).
 - Intervals cover simulation error (and, in coverage reports, NROY parameter uncertainty).
   They do not cover model error.
 - The 15 s tick is not converged (section 10). The default is 7.5 s.
-- **The grid cell size is not converged at all** (section 10): P(win) differs by 0.14–0.17
-  between 25 m and 12.5 m cells at fine ticks, with non-overlapping intervals. Absolute
-  output levels are partly a discretization artifact; only paired comparisons at a fixed
-  cell size are defensible, and even their stability across cell sizes is untested.
+- **COA rankings depend on the plan, and the plan on the grid** (section 10.1). Re-planned on
+  each grid, SBF vs Maneuver flips sign across cell sizes on four of six terrains; with the plan
+  held fixed it holds on five of six. Levels still move with the cell size, by up to 0.3 in
+  P(win) from 25 m to 3.125 m.
+- The NROY cutoff holds its 5% false-rejection rate at rung 1 (4/100) but not yet at rung 2
+  (10/100 with fresh references, 13/100 against one reference draw; the old rule gave 24 and
+  33). The excess comes from hit rates beyond 1000 m, which rest on few shots and have heavier
+  tails than the rule assumes (section 8.7).
 - Rung 2's choice-model parameters (`lam_blue`, `lam_red`, `b_threat`) are not identifiable
   from aggregate outcomes. Identifying them needs choice-level data (who shot whom, when, with
   what alternatives available), fitted by conditional-logit maximum likelihood; that is the
@@ -874,8 +1003,11 @@ In the order the plan set: rigor first, then complexity.
 - The LP game solution and game-value bootstrap live in `sim/stats.py` and drive the brigade
   COA game (7.10, 19.5); wiring them to the company-team app with the Red-plan outer loop as
   Red's strategy set is still open.
-- Cell-size convergence: carry the section 10 sweep to 6.25 m and 3.125 m, or replace
-  grid-sampled LOS with an exact vector method.
+- Plan distributions in world coordinates for COA comparisons (where tanks may fire from, how
+  Red may defend), so the comparison is over plans and does not move with the grid (10.1). An
+  exact vector LOS method is not indicated by the cell-size study.
+- Range-band hit rates with few shots (beyond 1000 m at rung 2): merge bands or require a
+  minimum shot count before an output enters history matching (8.7).
 - Replace box refocusing in history matching with emulator-based implausibility (GP per output)
   so later waves need fewer simulator runs.
 - Real-ground terrain library: candidate pool from a list of training-area coordinates,

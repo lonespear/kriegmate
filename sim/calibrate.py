@@ -9,8 +9,11 @@ is
 
 where Var_mc is the simulator's Monte Carlo variance, Var_ref the reference's uncertainty, and
 Var_disc the model-discrepancy variance you are willing to tolerate. Theta is "not ruled out yet"
-(NROY) when the largest I over all outputs is below a threshold (3 by convention, from Pukelsheim's
-3-sigma rule). Waves re-sample inside the NROY box until it stops shrinking.
+(NROY) when its implausibilities pass a cutoff rule chosen so the true parameters are ruled out at
+most alpha of the time however many outputs there are (see CUTOFF_RULES below; the old rule, max
+I < 3, ruled out the truth about one time in six with 72 outputs). Waves re-sample inside the NROY
+box until it stops shrinking. Up the ladder, each rung carries a pool of not-ruled-out vectors
+rather than a single point, and a wave that rules out every candidate stops the climb.
 
 Two reference sources are provided:
 - SyntheticReference: the same engine run with hidden "true" parameters at high replication count.
@@ -67,46 +70,125 @@ class TableReference:
 
 
 # ---------------------------------------------------------------- history matching
+# How a point is ruled out. Each output's implausibility I is, at the true parameters, roughly the
+# absolute value of a standard normal (that is what the denominator is built to make it). With n
+# outputs, "rule out if any I > 3" throws out the truth with probability about 1 - 0.9973^n when
+# the outputs are independent: 18% for 72 outputs. Two rules that hold that error at alpha:
+#   "bonferroni" (default): rule out if max I > max(3, z_{1 - alpha / (2n)}). The union bound makes
+#       this hold however the outputs are correlated (the duel's p_win and blue_loss_frac are
+#       identical, for example), at the cost of a slightly looser cut: 3.39 for n = 72 and
+#       alpha = 0.05. It is never stricter than the per-output 3-sigma convention, so with fewer
+#       than about 19 outputs it is the old rule.
+#   "kth": rule out if the k-th largest I > 3 (Vernon, Goldstein & Bower 2010 use the second or
+#       third largest), with k the smallest count such that P(at least k of n independent |Z| exceed
+#       3) <= alpha. k = 2 for n = 72. Only correct if the outputs are close to independent.
+#   "max3": the old rule (max I > 3), kept to reproduce earlier runs.
+CUTOFF_RULES = ("bonferroni", "kth", "max3")
+
+
+def implausibility_cutoff(n_out, rule="bonferroni", alpha=0.05, c=3.0):
+    """Return (k, cutoff): a point is ruled out when its k-th largest implausibility exceeds cutoff."""
+    if rule not in CUTOFF_RULES:
+        raise ValueError(f"rule must be one of {CUTOFF_RULES}, got {rule!r}")
+    if n_out < 1:
+        return 1, float("inf")
+    if rule == "max3":
+        return 1, float(c)
+    if rule == "bonferroni":
+        return 1, float(max(c, sps.norm.isf(alpha / (2 * n_out))))
+    p = 2 * sps.norm.sf(c)
+    k = 1
+    while k < n_out and sps.binom.sf(k - 1, n_out, p) > alpha:   # sf(k-1) = P(X >= k)
+        k += 1
+    return k, float(c)
+
+
+def rule_statistic(I_values, rule="bonferroni", alpha=0.05, c=3.0):
+    """Apply a cutoff rule to one point's implausibilities. Returns (statistic, cutoff, plausible)."""
+    I = np.sort(np.asarray([v for v in I_values if np.isfinite(v)], float))[::-1]
+    k, cut = implausibility_cutoff(len(I), rule, alpha, c)
+    stat = float(I[k - 1]) if len(I) >= k else 0.0
+    return stat, cut, bool(stat < cut)
+
+
+class NoPlausibleParameters(RuntimeError):
+    """Raised when a wave rules out every candidate. Against real data this is the main evidence
+    that the model (not just its parameters) is wrong at this rung, so the climb stops here."""
+
+    def __init__(self, rung, wave, n_points, min_stat, cutoff, worst_outputs):
+        self.rung, self.wave, self.n_points = rung, wave, n_points
+        self.min_stat, self.cutoff, self.worst_outputs = min_stat, cutoff, worst_outputs
+        lines = "\n".join(f"    {o['terrain']} {o['vignette']} {o['metric']}: best I = {o['best_I']:.2f}"
+                          for o in worst_outputs[:8])
+        super().__init__(
+            f"Rung {rung}, wave {wave}: all {n_points} candidates ruled out (smallest rule statistic "
+            f"{min_stat:.2f} vs cutoff {cutoff:.2f}). The outputs no candidate can match:\n{lines}\n"
+            "Check the reference data and the model's mechanics at this rung before widening priors "
+            "or the discrepancy tolerance.")
+
+
 @dataclass
 class Wave:
     rung: int
     unit_box: np.ndarray          # (d, 2) box in unit coordinates sampled this wave
     thetas: np.ndarray            # (m, d) natural units
-    implaus: np.ndarray           # (m,) max implausibility
+    implaus: np.ndarray           # (m,) max implausibility over outputs
     per_output: dict              # (terrain, vignette, metric) -> implausibility vector (m,)
     nroy: np.ndarray              # bool (m,)
     nroy_box: np.ndarray          # (d, 2) natural units, hull of NROY points
     n_reps: int
+    stat: np.ndarray = None       # (m,) the rule statistic (k-th largest implausibility)
+    cutoff: np.ndarray = None     # (m,) the cutoff it was compared with
+    rule: str = "bonferroni"
+    lower: np.ndarray = None      # (m, d_lower) lower-rung values each point was run with
 
 
 @dataclass
 class LadderState:
-    """Calibrated parameters carried up the ladder, and the waves that produced them."""
+    """What the ladder carries upward.
+
+    pool: (k, D) parameter vectors that were not ruled out at any rung climbed so far, one column
+    per name in `names` (lower rungs first). Each row's lower-rung values were themselves drawn
+    from the pool below, so the rows sample the joint not-ruled-out set, and their spread is the
+    parameter uncertainty that later rungs and predictions should carry.
+    P: the parameter dict at the pool row with the smallest rule statistic at the latest rung, a
+    convenience point estimate that is itself not ruled out (the old box centre need not be).
+    fixed: name -> (min, max) over the pool, for reporting.
+    """
     P: dict
     waves: list = field(default_factory=list)
-    fixed: dict = field(default_factory=dict)      # spec name -> (lo, hi) NROY range after its rung
+    fixed: dict = field(default_factory=dict)
+    names: list = field(default_factory=list)
+    pool: np.ndarray = field(default_factory=lambda: np.zeros((0, 0)))
 
 
 def _box_sample(box, m, seed):
     d = box.shape[0]
-    u = qmc.LatinHypercube(d=d, seed=seed, optimization="random-cd" if m <= 300 else None).random(m)
+    rng = np.random.default_rng(seed)
+    u = qmc.LatinHypercube(d=d, seed=rng, optimization="random-cd" if m <= 300 else None).random(m)
     return box[:, 0] + u * (box[:, 1] - box[:, 0])
 
 
-def history_match(rung, specs, P_base, terrains, vignettes, reference, n_reps=300, m=60,
-                  waves=3, threshold=3.0, disc_frac=0.05, seed=0, log=print, shrink_floor=0.05,
-                  n_plans=3):
-    """Run `waves` waves of history matching at one rung.
+def _entropy(seed):
+    return [int(s) for s in np.atleast_1d(seed)]
 
-    terrains: dict terrain_key -> Terrain (training set). vignettes: list of Vignette at this rung.
-    reference: object with .outcomes(terrain_key, terrain, vig) -> (metrics, variances) or None.
-    disc_frac: model-discrepancy SD as a fraction of the reference value (plus 0.02 absolute for
-    proportions), the tolerance for the model being wrong even at the best theta.
-    Returns list of Wave.
-    """
-    d = len(specs)
-    box = np.array([[0.0, 1.0]] * d)
-    out = []
+
+def _specs_named(names):
+    from .vignettes import FREE
+    by = {s.name: s for specs in FREE.values() for s in specs}
+    return [by[n] for n in names]
+
+
+def apply_named(P, names, values):
+    """Copy of P with calibrated values written in by spec name."""
+    return apply_theta(P, _specs_named(names), values) if len(names) else P
+
+
+def _vig_label(vig):
+    return f"{vig.armor}/R{int(vig.recon)}F{int(vig.fires)}/{vig.red_coa}"
+
+
+def _reference_outcomes(terrains, vignettes, reference):
     refs = {}
     for tk, t in terrains.items():
         for vig in vignettes:
@@ -115,38 +197,81 @@ def history_match(rung, specs, P_base, terrains, vignettes, reference, n_reps=30
                 refs[tk, vig] = r
     if not refs:
         raise ValueError("No reference outcomes match the vignettes at this rung.")
+    return refs
+
+
+def point_implausibilities(P, terrains, refs, n_reps, seed, n_plans=3, disc_frac=0.05, disc_abs=0.02):
+    """Implausibility of every reference output at one parameter dict P.
+
+    disc_frac, disc_abs: model-discrepancy SD as disc_frac * |reference| + disc_abs (disc_abs is
+    multiplied by 5 for minutes). Returns {(terrain, vignette, metric): I}."""
+    out = {}
+    for (tk, vig), (z, zv) in refs.items():
+        res = run_vignette(terrains[tk], vig, P, n_reps, seed=seed, n_plans=n_plans)
+        mu, mv = metrics_of(res), metric_vars(res)
+        for met in METRICS:
+            if met not in z or not np.isfinite(z[met]) or not np.isfinite(mu[met]):
+                continue
+            disc = (disc_frac * abs(z[met]) + (disc_abs if met != "minutes" else 5 * disc_abs)) ** 2
+            out[tk, vig, met] = abs(mu[met] - z[met]) / np.sqrt(mv[met] + zv.get(met, 0.0) + disc)
+    return out
+
+
+def history_match(rung, specs, P_base, terrains, vignettes, reference, n_reps=300, m=60,
+                  waves=3, threshold=3.0, disc_frac=0.05, seed=0, log=print, shrink_floor=0.05,
+                  n_plans=3, rule="bonferroni", alpha=0.05, carry=None, disc_abs=0.02):
+    """Run `waves` waves of history matching at one rung.
+
+    terrains: dict terrain_key -> Terrain (training set). vignettes: list of Vignette at this rung.
+    reference: object with .outcomes(terrain_key, terrain, vig) -> (metrics, variances) or None.
+    rule, alpha, threshold: how a point is ruled out (see CUTOFF_RULES); threshold is the per-output
+    cut used by "kth" and "max3".
+    carry: None, or (names, values) with values (k, d_lower): lower-rung parameter vectors that
+    were not ruled out. Each candidate is run with one row drawn at random, so lower-rung
+    uncertainty is carried into this rung's test instead of being fixed at one point.
+    seed: int or sequence of ints (SeedSequence entropy); every run gets its own seed.
+    Raises NoPlausibleParameters if a wave rules out every candidate.
+    Returns list of Wave.
+    """
+    d = len(specs)
+    box = np.array([[0.0, 1.0]] * d)
+    out = []
+    ent = _entropy(seed)
+    refs = _reference_outcomes(terrains, vignettes, reference)
+    lower_names, lower_vals = carry if carry is not None else ([], None)
     for w in range(waves):
-        U = _box_sample(box, m, seed + w)
+        U = _box_sample(box, m, ent + [w, 0])
         thetas = np.array([[s.unit_to_value(u) for s, u in zip(specs, row)] for row in U])
+        if lower_vals is not None and len(lower_vals):
+            pick = np.random.default_rng(ent + [w, 1]).integers(len(lower_vals), size=m)
+            lower = lower_vals[pick]
+        else:
+            lower = np.zeros((m, 0))
         per_output = {}
-        implaus = np.zeros(m)
+        implaus, stat, cutoff = np.zeros(m), np.zeros(m), np.zeros(m)
+        nroy = np.zeros(m, bool)
         for i, th in enumerate(thetas):
-            P = apply_theta(P_base, specs, th)
-            worst = 0.0
-            for (tk, vig), (z, zv) in refs.items():
-                res = run_vignette(terrains[tk], vig, P, n_reps, seed=seed * 1000 + w * 100 + i,
-                                   n_plans=n_plans)
-                mu, mv = metrics_of(res), metric_vars(res)
-                for met in METRICS:
-                    if met not in z or not np.isfinite(z[met]) or not np.isfinite(mu[met]):
-                        continue
-                    disc = (disc_frac * abs(z[met]) + (0.02 if met != "minutes" else 0.1)) ** 2
-                    I = abs(mu[met] - z[met]) / np.sqrt(mv[met] + zv.get(met, 0.0) + disc)
-                    per_output.setdefault((tk, vig, met), np.zeros(m))[i] = I
-                    worst = max(worst, I)
-            implaus[i] = worst
-        nroy = implaus < threshold
-        if nroy.sum() == 0:                      # keep the least implausible fifth so the wave can continue
-            nroy = implaus <= np.quantile(implaus, 0.2)
-            log(f"  wave {w + 1}: nothing under threshold {threshold}; keeping the best 20%")
+            P = apply_theta(apply_named(P_base, lower_names, lower[i]), specs, th)
+            Is = point_implausibilities(P, terrains, refs, n_reps, ent + [w, 2, i], n_plans, disc_frac, disc_abs)
+            for key, I in Is.items():
+                per_output.setdefault(key, np.full(m, np.nan))[i] = I
+            implaus[i] = max(Is.values()) if Is else 0.0
+            stat[i], cutoff[i], nroy[i] = rule_statistic(Is.values(), rule, alpha, threshold)
+        if nroy.sum() == 0:
+            worst = sorted(({"terrain": tk, "vignette": _vig_label(vig), "metric": met,
+                             "best_I": float(np.nanmin(v))} for (tk, vig, met), v in per_output.items()),
+                           key=lambda o: -o["best_I"])
+            raise NoPlausibleParameters(rung, w + 1, m, float(stat.min()), float(np.median(cutoff)), worst)
         U_n = U[nroy]
         new_box = np.c_[U_n.min(0), U_n.max(0)]
         width = np.maximum(new_box[:, 1] - new_box[:, 0], shrink_floor)
         centre = new_box.mean(1)
         new_box = np.c_[np.clip(centre - width / 2, 0, 1), np.clip(centre + width / 2, 0, 1)]
         nroy_box = np.array([[s.unit_to_value(lo), s.unit_to_value(hi)] for s, (lo, hi) in zip(specs, new_box)])
-        out.append(Wave(rung, box.copy(), thetas, implaus, per_output, nroy, nroy_box, n_reps))
-        log(f"  rung {rung} wave {w + 1}: {nroy.sum()}/{m} NROY, min I = {implaus.min():.2f}, "
+        out.append(Wave(rung, box.copy(), thetas, implaus, per_output, nroy, nroy_box, n_reps,
+                        stat=stat, cutoff=cutoff, rule=rule, lower=lower))
+        log(f"  rung {rung} wave {w + 1}: {nroy.sum()}/{m} NROY ({rule}, cutoff {np.median(cutoff):.2f} "
+            f"on the {'largest' if rule != 'kth' else 'k-th largest'} I), min statistic = {stat.min():.2f}, "
             f"box volume {np.prod(new_box[:, 1] - new_box[:, 0]):.3g}")
         box = new_box
     return out
@@ -160,28 +285,96 @@ def nroy_samples(wave, specs, k, seed=0):
     return box[:, 0] + u * (box[:, 1] - box[:, 0])
 
 
+def pool_from_waves(waves, lower_names, specs):
+    """Joint not-ruled-out vectors from a rung's waves: every NROY point of every wave, with the
+    lower-rung values it was run with. Returns (names, values (k, D), stats (k,))."""
+    names = list(lower_names) + [s.name for s in specs]
+    rows, stats = [], []
+    for w in waves:
+        for i in np.flatnonzero(w.nroy):
+            rows.append(np.r_[w.lower[i], w.thetas[i]])
+            stats.append(w.stat[i])
+    return names, np.array(rows), np.array(stats)
+
+
 def run_ladder(rungs, terrains, reference, lib_specs, *, n_reps=300, m=60, waves=3, seed=0,
-               log=print, P0=None, half=1500.0):
-    """Climb the ladder: at each rung, free only that rung's parameters, history-match them, then
-    fix them at the centre of the NROY box for the rungs above. Returns LadderState."""
+               log=print, P0=None, half=1500.0, rule="bonferroni", alpha=0.05, n_plans=3,
+               disc_frac=0.05, disc_abs=0.02):
+    """Climb the ladder. At each rung only that rung's parameters are free; each candidate is run
+    with lower-rung values drawn from the pool of vectors not ruled out below, and the vectors not
+    ruled out at this rung (with the lower values they used) become the pool for the next rung.
+    Stops by raising NoPlausibleParameters if a rung rules out every candidate. Returns LadderState."""
     from .vignettes import FREE, rung_vignettes
     state = LadderState(P=P0 or default_params())
+    P_base = state.P
     for rung in rungs:
         specs = FREE[rung]
-        log(f"Rung {rung}: {len(specs)} free parameters, {len(terrains)} training terrains")
-        ws = history_match(rung, specs, state.P, terrains, rung_vignettes(rung, half), reference,
-                           n_reps=n_reps, m=m, waves=waves, seed=seed + rung, log=log)
+        carry = (state.names, state.pool) if state.names else None
+        log(f"Rung {rung}: {len(specs)} free parameters, {len(terrains)} training terrains"
+            + (f", {len(state.pool)} lower-rung vectors carried up" if carry else ""))
+        ws = history_match(rung, specs, P_base, terrains, rung_vignettes(rung, half), reference,
+                           n_reps=n_reps, m=m, waves=waves, seed=_entropy(seed) + [rung], log=log,
+                           rule=rule, alpha=alpha, carry=carry, n_plans=n_plans, disc_frac=disc_frac,
+                           disc_abs=disc_abs)
         state.waves.extend(ws)
-        last = ws[-1]
-        centre = last.nroy_box.mean(1)
-        state.P = apply_theta(state.P, specs, centre)
-        for s, (lo, hi) in zip(specs, last.nroy_box):
-            state.fixed[s.name] = (float(lo), float(hi))
-        log("  fixed at: " + ", ".join(f"{s.name}={c:.3g}" for s, c in zip(specs, centre)))
+        state.names, state.pool, stats = pool_from_waves(ws, state.names, specs)
+        best = state.pool[int(np.argmin(stats))]
+        state.P = apply_named(P_base, state.names, best)
+        state.fixed = {n: (float(state.pool[:, j].min()), float(state.pool[:, j].max()))
+                       for j, n in enumerate(state.names)}
+        log(f"  {len(state.pool)} vectors not ruled out; best point: "
+            + ", ".join(f"{n}={v:.3g}" for n, v in zip(state.names, best)))
     return state
 
 
 # ---------------------------------------------------------------- diagnostics
+def truth_rejection(P_true, rung, terrains, reference, *, n_reps=300, k=20, seed=0, half=1500.0,
+                    n_plans=3, disc_frac=0.05, disc_abs=0.02, alpha=0.05, rules=CUTOFF_RULES, log=print,
+                    fresh_reference=False):
+    """Check the cutoff rule where the answer is known: evaluate the true parameters k times with
+    independent Monte Carlo seeds against a synthetic reference, and count how often each rule
+    would rule the truth out. A sound rule rules it out at most about alpha of the time.
+    Also returns the mean of I^2 over all outputs, which should be about 1 if the implausibility
+    denominators are right (below 1 when the discrepancy tolerance is doing work).
+
+    With fresh_reference=False every check is scored against the same reference draw, so the
+    rate is conditional on that draw: an output whose reference value happens to sit 2.5 of its
+    own standard errors off is ruled out far more often than alpha, in every check. That is the
+    situation of one real data set. With fresh_reference=True (SyntheticReference only) each
+    check draws its own reference too, which measures the rule's marginal rate, the one alpha
+    refers to."""
+    from .vignettes import rung_vignettes
+    vigs = rung_vignettes(rung, half)
+    refs = _reference_outcomes(terrains, vigs, reference)
+    out = dict(rung=rung, k=k, n_reps=n_reps, disc_frac=disc_frac, disc_abs=disc_abs, alpha=alpha,
+               fresh_reference=bool(fresh_reference))
+    I2, n_out, rej, over3 = [], 0, {r: 0 for r in rules}, {}
+    for j in range(k):
+        if fresh_reference:
+            ref_j = type(reference)(reference.P, n=reference.n,
+                                    seed=[*np.atleast_1d(reference.seed).tolist(), 31, j],
+                                    n_plans=reference.n_plans)
+            refs = _reference_outcomes(terrains, vigs, ref_j)
+        Is = point_implausibilities(P_true, terrains, refs, n_reps, _entropy(seed) + [rung, 9, j],
+                                    n_plans, disc_frac, disc_abs)
+        vals = list(Is.values())
+        n_out = len(vals)
+        I2.extend(v * v for v in vals)
+        for r in rules:
+            rej[r] += not rule_statistic(vals, r, alpha)[2]
+        for (tk, vig, met), v in Is.items():
+            if v > 3:
+                over3[met] = over3.get(met, 0) + 1
+    out.update(n_outputs=n_out, mean_I2=float(np.mean(I2)), frac_over_3=float(np.mean(np.sqrt(I2) > 3)),
+               rejected={r: rej[r] for r in rules}, rate={r: rej[r] / k for r in rules},
+               over_3_by_metric=over3)
+    log(f"  truth check, rung {rung}{' (fresh reference each check)' if fresh_reference else ''}: "
+        f"{n_out} outputs, mean I^2 = {out['mean_I2']:.2f}; truth ruled out "
+        + ", ".join(f"{r} {rej[r]}/{k}" for r in rules)
+        + (f"; outputs over 3: {over3}" if over3 else ""))
+    return out
+
+
 def stability_report(waves):
     """Per parameter, how the NROY range moved across waves. Stable when the last two ranges
     overlap heavily and the width stopped shrinking."""
@@ -204,9 +397,11 @@ def stability_report(waves):
 
 def coverage_report(state, specs_by_rung, holdout, vignettes_by_rung, reference, n_reps=300,
                     k_theta=20, level=0.9, seed=0, log=print):
-    """On held-out terrains, predict each reference output with k_theta draws from the final NROY
-    boxes (parameter uncertainty) plus Monte Carlo noise, and report how often the central
-    `level` prediction interval covers the reference. Target: coverage close to `level`."""
+    """On held-out terrains, predict each reference output with k_theta parameter vectors drawn
+    from the ladder's pool (joint parameter uncertainty across every rung climbed) plus Monte
+    Carlo noise, and report how often the central `level` prediction interval covers the
+    reference. Target: coverage close to `level`. specs_by_rung is used only when the state has
+    no pool (an old state file), in which case each rung's range is sampled uniformly."""
     rows = []
     rng = np.random.default_rng(seed)
     for rung, vigs in vignettes_by_rung.items():
@@ -220,14 +415,18 @@ def coverage_report(state, specs_by_rung, holdout, vignettes_by_rung, reference,
                 z, zv = ref
                 preds = {m: [] for m in METRICS}
                 for j in range(k_theta):
-                    th = box[:, 0] + rng.random(len(specs)) * (box[:, 1] - box[:, 0])
-                    res = run_vignette(t, vig, apply_theta(state.P, specs, th), n_reps, seed=seed + j)
+                    if len(state.pool):
+                        P_j = apply_named(state.P, state.names, state.pool[rng.integers(len(state.pool))])
+                    else:
+                        th = box[:, 0] + rng.random(len(specs)) * (box[:, 1] - box[:, 0])
+                        P_j = apply_theta(state.P, specs, th)
+                    res = run_vignette(t, vig, P_j, n_reps, seed=seed + j)
                     mu, mv = metrics_of(res), metric_vars(res)
                     for m in METRICS:
                         if np.isfinite(mu[m]):
                             preds[m].append(rng.normal(mu[m], np.sqrt(mv[m] + zv.get(m, 0.0))))
                 for m in METRICS:
-                    if m not in z or not np.isfinite(z[m]) or not np.all(np.isfinite(preds[m])):
+                    if m not in z or not np.isfinite(z[m]) or not preds[m] or not np.all(np.isfinite(preds[m])):
                         continue
                     lo, hi = np.quantile(preds[m], [(1 - level) / 2, 1 - (1 - level) / 2])
                     rows.append(dict(rung=rung, terrain=tk, vignette=f"{vig.armor}/R{int(vig.recon)}F{int(vig.fires)}/{vig.red_coa}",
@@ -262,7 +461,9 @@ def error_trend(rows, descriptors):
 
 def save_state(state, path):
     P = {k: (v.tolist() if isinstance(v, np.ndarray) else v) for k, v in state.P.items()}
-    json.dump(dict(P=P, fixed=state.fixed,
+    json.dump(dict(P=P, fixed=state.fixed, names=list(state.names), pool=np.asarray(state.pool).tolist(),
                    waves=[dict(rung=w.rung, nroy_box=w.nroy_box.tolist(), n_nroy=int(w.nroy.sum()),
-                               m=len(w.implaus), min_implaus=float(w.implaus.min()), n_reps=w.n_reps)
+                               m=len(w.implaus), min_implaus=float(w.implaus.min()), n_reps=w.n_reps,
+                               rule=w.rule, cutoff=None if w.cutoff is None else float(np.median(w.cutoff)),
+                               min_stat=None if w.stat is None else float(w.stat.min()))
                           for w in state.waves]), open(path, "w"), indent=1)
