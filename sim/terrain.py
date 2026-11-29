@@ -6,8 +6,10 @@ north, column j runs west to east.
 from __future__ import annotations
 
 import datetime as _dt
+import hashlib
 import io
 import math
+import os
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -47,17 +49,19 @@ class Terrain:
     fetched_at: str = ""          # ISO timestamp of the OSM/elevation fetch (for run manifests)
 
     def save(self, path):
+        # notes are stored as a plain string array, so the file loads without pickle
         np.savez_compressed(path, lat0=self.lat0, lon0=self.lon0, half=self.half, cell=self.cell,
                             ground=self.ground, surface=self.surface, cls=self.cls, source=self.source,
-                            name=self.name, notes=np.array(self.notes, dtype=object),
+                            name=self.name, notes=np.array([str(n) for n in self.notes], dtype=str),
                             fetched_at=self.fetched_at)
 
     @classmethod
-    def load(cls, path):
-        z = np.load(path, allow_pickle=True)
+    def load(cls, path, allow_pickle=True):
+        """allow_pickle=True still reads older cache files that stored notes as objects."""
+        z = np.load(path, allow_pickle=allow_pickle)
         return cls(float(z["lat0"]), float(z["lon0"]), float(z["half"]), float(z["cell"]),
                    z["ground"], z["surface"], z["cls"].astype(np.int8), str(z["source"]),
-                   str(z["name"]), list(z["notes"]), str(z["fetched_at"]))
+                   str(z["name"]), [str(n) for n in z["notes"]], str(z["fetched_at"]))
 
     @property
     def n(self):
@@ -373,10 +377,64 @@ def synthetic_terrain(half=2000.0, cell=25.0, seed=4, building_density=0.003, fo
     return t
 
 
-def demo_terrain(half=2000.0, cell=25.0, seed=4):
-    """The default offline ground: a village objective, a ridge, a river with a bridge, woods."""
-    t = synthetic_terrain(half, cell, seed, name="Synthetic valley (offline)")
+# ------------------------------------------------------------------ demo ground (frozen)
+# The demo ground is generated once and committed under data/, because generating it is not
+# bit-identical across machines: np.exp and friends round the last digit differently on CPUs with
+# and without AVX-512, and differently again on Windows builds. Land cover comes out the same, but
+# the elevation does not, so the surface hash in every run manifest used to depend on the machine.
+# Loading the committed file gives every machine the same ground, byte for byte.
+#
+# To regenerate (only when the generator is meant to change): python scripts/freeze_demo_terrain.py
+# It rewrites the files and prints the new hashes to paste below. The test
+# tests/test_sim.py::test_frozen_demo_terrain_hash fails until they match.
+DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
+DEMO_HALF, DEMO_SEED = 2000.0, 4
+DEMO_FROZEN = {   # cell size (m) -> (file under data/, sha256 from terrain_hash)
+    25.0: ("demo_terrain_25m.npz", "bbf2420bc2c20d6086c71d1c803c097ef25f9b930bf2ddb346cbdf14a7db8190"),
+    12.5: ("demo_terrain_12p5m.npz", "a2950e8085742f1ec67829d5c826b9b4630af2fb990b83141a0df7ef0ebe51aa"),
+}
+
+
+def terrain_hash(t):
+    """SHA-256 over the grid geometry, elevation, surface and land cover (not names or notes)."""
+    h = hashlib.sha256()
+    h.update(np.array([t.lat0, t.lon0, t.half, t.cell], "<f8").tobytes())
+    for a, dt in ((t.ground, "<f8"), (t.surface, "<f8"), (t.cls, "i1")):
+        a = np.ascontiguousarray(a, dtype=dt)
+        h.update(np.array(a.shape, "<i8").tobytes())
+        h.update(a.tobytes())
+    return h.hexdigest()
+
+
+def build_demo_terrain(half=DEMO_HALF, cell=25.0, seed=DEMO_SEED):
+    """Generate the demo ground from scratch (machine-dependent in the last digits; see above)."""
+    return synthetic_terrain(half, cell, seed, name="Synthetic valley (offline)")
+
+
+def load_demo_terrain(cell=25.0, verify=True):
+    """Load the committed demo ground for this cell size and check its hash."""
+    fname, expected = DEMO_FROZEN[float(cell)]
+    path = os.path.join(DATA_DIR, fname)
+    t = Terrain.load(path, allow_pickle=False)
+    if verify:
+        got = terrain_hash(t)
+        if got != expected:
+            raise ValueError(f"{path} has terrain hash {got[:12]}, expected {expected[:12]}. The file "
+                             "was changed or regenerated; see sim/terrain.py, DEMO_FROZEN.")
+    t.notes.append(f"Loaded from data/{fname} (frozen demo ground, terrain hash {expected[:12]}).")
     return t
+
+
+def demo_terrain(half=DEMO_HALF, cell=25.0, seed=DEMO_SEED, frozen=True):
+    """The default offline ground: a village objective, a ridge, a river with a bridge, woods.
+
+    At the default half-width and seed, and a cell size listed in DEMO_FROZEN (25 m, 12.5 m), this
+    loads the committed file so results reproduce across machines. Any other size, or
+    frozen=False, generates the ground afresh.
+    """
+    if frozen and float(half) == DEMO_HALF and seed == DEMO_SEED and float(cell) in DEMO_FROZEN:
+        return load_demo_terrain(cell)
+    return build_demo_terrain(half, cell, seed)
 
 
 # ------------------------------------------------------------------ line of sight

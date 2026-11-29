@@ -63,7 +63,9 @@ scripts/
   aggregation_check.py    same company fight in both engines; reports the aggregation gap
   rung5_calibrate.py      fits the aggregate kill-rate correction against the entity engine
   c2_sensitivity.py       Sobol indices of the five C2 factors on P(objective seized)
+  freeze_demo_terrain.py  regenerate the committed demo ground and print its hashes
 data/aggregation_correction.json   the shipped rung-5 fit (multipliers and residual gaps)
+data/demo_terrain_*.npz   the frozen demo ground at 25 m and 12.5 m (hash-checked on load)
 tests/                    pytest suite (engine, statistics, calibration, headless app)
 data/reference_template.csv   column schema for real reference outcomes
 notebooks/                the earlier lane-model notebook (no terrain), kept for the derivations
@@ -128,7 +130,8 @@ building_density, forest_share, relief, road_density, river)` generates a villag
 objective, a ridge and hills scaled by `relief`, wood blobs placed until `forest_share` of the
 grid is forest, a north-south river with a road bridge, and a road network. The four named
 settings are the knobs the terrain sampler turns (section 8.3). `demo_terrain()` is the default
-offline valley used by the app and the tests.
+offline valley used by the app and the tests; at its default size it is loaded from a committed
+file (section 11).
 
 ### 3.4 Line of sight (`los_fraction`)
 
@@ -633,32 +636,32 @@ correctly refused to trust those indices.
 `scripts/convergence.py` reruns one COA pair (SBF, recon + fires, Late Red, offline demo ground,
 seed 7) at four tick lengths and two cell sizes, and writes the table plus a run manifest.
 
-Regenerated at commit `325b74d` with `python scripts/convergence.py --reps 1500`; committed as
+Regenerated on 2026-11-29, after the placement tie-break fix, with `python scripts/convergence.py --reps 1500`; committed as
 `runs/convergence.json` and `runs/convergence_manifest.json`.
 
 | cell (m) | tick (s) | n | P(win) [95%] | Blue losses [95%] | minutes |
 |---|---|---|---|---|---|
-| 25.0 | 30.00 | 1500 | 0.373 [0.349, 0.397] | 4.70 [4.61, 4.79] | 5.4 |
-| 25.0 | 15.00 | 1500 | 0.565 [0.539, 0.590] | 3.81 [3.71, 3.91] | 4.9 |
-| 25.0 | 7.50 | 1500 | 0.698 [0.674, 0.721] | 3.11 [3.01, 3.21] | 4.5 |
-| 25.0 | 3.75 | 1500 | 0.702 [0.678, 0.725] | 3.02 [2.92, 3.12] | 4.3 |
-| 12.5 | 30.00 | 1500 | 0.236 [0.215, 0.258] | 5.20 [5.12, 5.29] | 5.4 |
-| 12.5 | 15.00 | 1500 | 0.401 [0.376, 0.426] | 4.41 [4.31, 4.51] | 5.0 |
-| 12.5 | 7.50 | 1500 | 0.529 [0.504, 0.554] | 3.80 [3.70, 3.90] | 4.7 |
-| 12.5 | 3.75 | 1500 | 0.567 [0.542, 0.592] | 3.60 [3.50, 3.71] | 4.5 |
+| 25.0 | 30.00 | 1500 | 0.339 [0.316, 0.364] | 4.83 [4.74, 4.91] | 5.4 |
+| 25.0 | 15.00 | 1500 | 0.587 [0.562, 0.611] | 3.72 [3.63, 3.82] | 4.9 |
+| 25.0 | 7.50 | 1500 | 0.716 [0.693, 0.738] | 3.00 [2.90, 3.10] | 4.5 |
+| 25.0 | 3.75 | 1500 | 0.714 [0.691, 0.736] | 2.97 [2.87, 3.07] | 4.3 |
+| 12.5 | 30.00 | 1500 | 0.259 [0.237, 0.281] | 5.11 [5.02, 5.20] | 5.4 |
+| 12.5 | 15.00 | 1500 | 0.459 [0.434, 0.484] | 4.16 [4.06, 4.26] | 5.0 |
+| 12.5 | 7.50 | 1500 | 0.611 [0.586, 0.635] | 3.46 [3.35, 3.56] | 4.6 |
+| 12.5 | 3.75 | 1500 | 0.649 [0.624, 0.672] | 3.27 [3.17, 3.38] | 4.5 |
 
 **Tick.** At 25 m cells the 15 s tick is not converged: P(win) moves 0.13 from 15 s to 7.5 s,
-while 7.5 s and 3.75 s agree within their intervals (0.698 vs 0.702). The mechanism is
+while 7.5 s and 3.75 s agree within their intervals (0.716 vs 0.714). The mechanism is
 simultaneity: within a tick every live unit fires, including units that die that tick, so longer
 ticks let more of Red's first volley land before Blue's kills take effect. `TICK_DEFAULT = 7.5`
 as a result; `TICK_S = 15` stays the reference tick for parameter statements, and the app exposes
 the tick so the check can be repeated on any ground. Report results at 7.5 s; treat 15 s runs as
-fast previews. At 12.5 m cells even 7.5 s has not settled (0.529 -> 0.567 at 3.75 s, intervals
-touching): a finer grid needs a finer tick.
+fast previews. At 12.5 m cells even 7.5 s has not settled (0.611 -> 0.649 at 3.75 s, intervals
+barely overlapping): a finer grid needs a finer tick.
 
-**Cell size is not converged.** P(win) differs by 0.169 at 7.5 s and 0.135 at 3.75 s between
+**Cell size is not converged.** P(win) differs by 0.105 at 7.5 s and 0.065 at 3.75 s between
 25 m and 12.5 m cells, with non-overlapping intervals at every tick length; Blue losses differ by
-0.6–0.7 of a vehicle. This is the largest single numerical artifact in the model - larger than
+0.3–0.5 of a vehicle. This is the largest single numerical artifact in the model - larger than
 the effects the simulation is built to measure. The mechanism is line-of-sight sampling: a finer
 grid resolves small terrain features that break sight lines. Consequence: absolute probabilities
 from this model are cell-size artifacts as much as they are model outputs, and paired comparisons
@@ -672,6 +675,12 @@ grid-sampled LOS with an exact vector method, is the top open verification item 
 > `scripts/convergence.py` at the stated seed, and the conclusion was wrong in magnitude
 > (0.14-0.17, not 0.05) and in consequence. The superseded numbers had no surviving provenance
 > and have been deleted rather than reconciled.
+>
+> **Update (2026-11-29).** Both versions are reproducible: the deleted rows are what the script
+> gave on a CPU with AVX-512, the replacement rows what it gave without (the Windows run). NumPy's
+> default sort ordered tied SBF/OP placement scores differently on the two, so the tanks went to
+> different cells. `_greedy` now rounds scores and sorts stably, and the table above is what every
+> machine produces after that fix.
 
 ---
 
@@ -693,7 +702,19 @@ grid-sampled LOS with an exact vector method, is the top open verification item 
   `extra` (the app passes both COAs, the Red COA, replications, plans, and tick). The app shows
   the manifest under an expander on the Results tab; `calibrate_ladder.py` writes one per run.
   OSM changes over time, so a result is only reproducible with the cached terrain (`cache/`),
-  which the manifest identifies.
+  which the manifest identifies. Manifests also carry `terrain_hash`, a SHA-256 over the grid,
+  elevation, surface and land cover (`terrain.terrain_hash`).
+- **Frozen demo ground.** Generating the synthetic demo ground is not bit-identical across
+  machines (np.exp rounds the last digit differently with and without AVX-512, and on Windows), so
+  `demo_terrain()` loads the committed `data/demo_terrain_25m.npz` or `data/demo_terrain_12p5m.npz`
+  at its default size and seed, and checks the file against the hash in `terrain.DEMO_FROZEN`.
+  Other sizes, or `frozen=False`, generate afresh. `python scripts/freeze_demo_terrain.py`
+  regenerates the files and prints new hashes; `test_frozen_demo_terrain_hash` fails until the hash
+  pinned in the test is updated too.
+- **Placement ties.** Many candidate SBF/OP cells tie on score. `scenario._greedy` rounds scores to
+  1e-9 and sorts stably, so ties break by candidate order (fixed by the scenario seed) rather than
+  by whatever order the CPU's sort routine produces. Without this, the headline differed by 0.016
+  between CPUs with and without AVX-512.
 
 ---
 

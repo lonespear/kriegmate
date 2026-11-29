@@ -11,12 +11,14 @@ import subprocess
 import numpy as np
 import scipy
 
+from .terrain import terrain_hash
+
 
 def _pkg_root():
     return os.path.dirname(os.path.abspath(__file__))
 
 
-SOURCE_PATHS = ["sim", "scripts", "requirements-lock.txt"]   # the code a script's result depends on
+SOURCE_PATHS = ["sim", "scripts", "data", "requirements-lock.txt"]   # code and data a result depends on
 
 
 def dirty_source():
@@ -69,7 +71,8 @@ def make_manifest(P, seed, terrain, roster, scenario_cfg=None, extra=None):
              roster=roster.name, roster_blue=roster.btype.tolist(), roster_red=roster.rtype.tolist(),
              terrain=dict(source=terrain.source, name=terrain.name, lat0=terrain.lat0, lon0=terrain.lon0,
                           half=terrain.half, cell=terrain.cell, fetched_at=terrain.fetched_at,
-                          surface_hash=hashlib.sha1(terrain.surface.tobytes()).hexdigest()[:12]),
+                          surface_hash=hashlib.sha1(terrain.surface.tobytes()).hexdigest()[:12],
+                          terrain_hash=terrain_hash(terrain)),
              versions=dict(python=platform.python_version(), numpy=np.__version__, scipy=scipy.__version__))
     if scenario_cfg is not None:
         m["scenario"] = {k: getattr(scenario_cfg, k) for k in scenario_cfg.__dataclass_fields__}

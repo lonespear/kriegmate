@@ -25,22 +25,37 @@ ground, run on **the same random numbers** so the comparison is paired:
 
 | Blue COA | n | P(win) [95% Wilson] | Blue losses [95%] | minutes |
 |---|---|---|---|---|
-| **SBF** — armor supports by fire | 2000 | **0.678** [0.658, 0.699] | 3.18 [3.09, 3.27] | 4.5 |
+| **SBF** — armor supports by fire | 2000 | **0.701** [0.680, 0.720] | 3.06 [2.97, 3.15] | 4.5 |
 | **Maneuver** — armor moves with the infantry | 2000 | **0.649** [0.628, 0.670] | 3.42 [3.34, 3.50] | 4.5 |
 
-**Paired difference, P(win) SBF − Maneuver: +0.029, 95% CI [+0.009, +0.050].** SBF is better on
-this ground and this scenario, but by about three points of win probability, not by a landslide —
-and the interval only just excludes zero at n = 2000 per COA.
+**Paired difference, P(win) SBF − Maneuver: +0.051, 95% CI [+0.031, +0.072].** SBF is better on
+this ground and this scenario, by about five points of win probability, not by a landslide. The
+interval excludes zero at n = 2000 per COA, and so does every one of seeds 2–5 (+0.035 to +0.042;
+**not committed**, `python scripts/headline.py --seed N --out /tmp/h.json`).
 
 **Common random numbers earned their keep:** the achieved correlation between the two COAs was
-ρ = 0.50, and the paired variance of the difference was 0.499 of the independent variance. CRN
+ρ = 0.49, and the paired variance of the difference was 0.507 of the independent variance. CRN
 halved the variance, which is the same as doubling the replication budget.
 
 Reproduce: `python scripts/headline.py --reps 2000`
 (seed 1, tick 7.5 s, recon and fires on, Red "Late"). Committed artifacts:
 [`runs/headline.json`](runs/headline.json) and
 [`runs/headline_manifest.json`](runs/headline_manifest.json) (git SHA, parameter hash, terrain
-hash, scenario config, library versions).
+hash, scenario config, library versions). The demo ground is loaded from a committed, hash-checked
+file ([`data/demo_terrain_25m.npz`](data/demo_terrain_25m.npz)), so every machine runs on the same
+ground; the result is identical with and without AVX-512 (checked on Linux by switching NumPy's
+AVX-512 code paths off; not yet rerun on Windows).
+
+> **Correction (2026-11-29).** Until now this section reported SBF 0.678 and a paired difference
+> of +0.029 [+0.009, +0.050]. That number depended on the CPU. Several candidate support-by-fire
+> cells tie on score, and NumPy's default sort orders ties differently on CPUs with and without
+> AVX-512, so the tanks were sent to different SBF cells (8 of the 300 candidates tie at the top
+> score of 1.0): the same seed and pinned libraries gave
+> +0.029 without AVX-512 (the committed Windows run) and +0.013 [−0.008, +0.033] with it. Placement
+> now breaks ties by candidate order on every machine (`sim/scenario.py`, `_greedy`), which picks a
+> third set of equally scored cells; +0.051 is the result on that set. **That the effect runs from
+> +0.013 to +0.051 depending only on which equally scored SBF cells the tanks get means it is
+> sensitive to SBF position**, and this headline samples one plan, not the plan space.
 
 ---
 
@@ -85,12 +100,14 @@ Wilson interval and a replication count, from `runs/brigade_table.json`.
 | Kaplan–Meier and Aalen–Johansen recover exponential truths under censoring | `test_kaplan_meier_exponential`, `test_aalen_johansen_competing_exponentials` | **verified** |
 | GP metamodel + Sobol recover a known additive function | `test_metamodel_and_sobol_on_known_function` | **verified** |
 | History matching retains a hidden synthetic truth and shrinks the NROY volume | `test_history_match_keeps_truth_and_shrinks` | **verified** |
-| Common random numbers reduce variance in a real paired comparison | `runs/headline.json` (ρ = 0.50, variance ratio 0.499) | **verified** |
+| Common random numbers reduce variance in a real paired comparison | `runs/headline.json` (ρ = 0.49, variance ratio 0.507) | **verified** |
 | Discretization: 15 s ticks are not converged; 7.5 s and 3.75 s agree at 25 m cells | `runs/convergence.json` | **verified** |
 | The aggregate engine, corrected, tracks the entity engine to ≈0.01 in loss fractions | `data/aggregation_correction.json` | **verified against the entity engine only** |
 | Any parameter value, nation catalog, C2 profile, or resulting P(win) | — | **not validated — notional** |
 | Any statement about a real weapon system, unit, or army | — | **out of scope — do not quote** |
 
+`pytest -q` → **54 passed in 3 min 4 s** (2026-11-29, Linux, Python 3.13, `requirements-lock.txt`;
+includes the frozen-terrain and placement tie-break tests).
 `pytest tests/test_sim.py tests/test_stats.py tests/test_calibration.py tests/test_brigade.py`
 → **43 passed in 10 min 55 s** (2026-09-18, Python 3.13, `requirements-lock.txt`). That is the
 suite behind every claim in the table above: the engine, the estimators, the calibration
@@ -105,32 +122,32 @@ pydeck-serialization regression test was added.
 ### Discretization: tick and cell convergence
 
 `python scripts/convergence.py --reps 1500` (seed 7, SBF, recon and fires, Red "Late", offline
-demo ground). Regenerated at commit `325b74d`; committed as
+demo ground). Regenerated on 2026-11-29 after the placement fix (the manifest records the commit); committed as
 [`runs/convergence.json`](runs/convergence.json) with
 [`runs/convergence_manifest.json`](runs/convergence_manifest.json).
 
 | cell (m) | tick (s) | n | P(win) [95%] | Blue losses [95%] | minutes |
 |---|---|---|---|---|---|
-| 25.0 | 30.00 | 1500 | 0.373 [0.349, 0.397] | 4.70 [4.61, 4.79] | 5.4 |
-| 25.0 | 15.00 | 1500 | 0.565 [0.539, 0.590] | 3.81 [3.71, 3.91] | 4.9 |
-| 25.0 | 7.50 | 1500 | 0.698 [0.674, 0.721] | 3.11 [3.01, 3.21] | 4.5 |
-| 25.0 | 3.75 | 1500 | 0.702 [0.678, 0.725] | 3.02 [2.92, 3.12] | 4.3 |
-| 12.5 | 30.00 | 1500 | 0.236 [0.215, 0.258] | 5.20 [5.12, 5.29] | 5.4 |
-| 12.5 | 15.00 | 1500 | 0.401 [0.376, 0.426] | 4.41 [4.31, 4.51] | 5.0 |
-| 12.5 | 7.50 | 1500 | 0.529 [0.504, 0.554] | 3.80 [3.70, 3.90] | 4.7 |
-| 12.5 | 3.75 | 1500 | 0.567 [0.542, 0.592] | 3.60 [3.50, 3.71] | 4.5 |
+| 25.0 | 30.00 | 1500 | 0.339 [0.316, 0.364] | 4.83 [4.74, 4.91] | 5.4 |
+| 25.0 | 15.00 | 1500 | 0.587 [0.562, 0.611] | 3.72 [3.63, 3.82] | 4.9 |
+| 25.0 | 7.50 | 1500 | 0.716 [0.693, 0.738] | 3.00 [2.90, 3.10] | 4.5 |
+| 25.0 | 3.75 | 1500 | 0.714 [0.691, 0.736] | 2.97 [2.87, 3.07] | 4.3 |
+| 12.5 | 30.00 | 1500 | 0.259 [0.237, 0.281] | 5.11 [5.02, 5.20] | 5.4 |
+| 12.5 | 15.00 | 1500 | 0.459 [0.434, 0.484] | 4.16 [4.06, 4.26] | 5.0 |
+| 12.5 | 7.50 | 1500 | 0.611 [0.586, 0.635] | 3.46 [3.35, 3.56] | 4.6 |
+| 12.5 | 3.75 | 1500 | 0.649 [0.624, 0.672] | 3.27 [3.17, 3.38] | 4.5 |
 
 **The tick is converged at 7.5 s; the cell size is not converged at all.**
 
-- *Tick.* At 25 m cells, P(win) moves 0.13 from 15 s to 7.5 s and only 0.004 from 7.5 s to 3.75 s
+- *Tick.* At 25 m cells, P(win) moves 0.13 from 15 s to 7.5 s and only 0.002 from 7.5 s to 3.75 s
   (intervals overlap). The mechanism is simultaneity: within a tick every live unit fires,
   including units that die that tick, so longer ticks let more of Red's first volley land.
   `TICK_DEFAULT = 7.5` as a result, and 15 s runs are fast previews only.
-  At 12.5 m cells the tick has *not* settled: 0.529 → 0.567 from 7.5 s to 3.75 s, intervals
-  touching. A finer grid needs a finer tick.
-- *Cell size.* P(win) differs by **0.169** at 7.5 s (0.698 vs 0.529) and **0.135** at 3.75 s
-  (0.702 vs 0.567) between 25 m and 12.5 m cells, with non-overlapping intervals at every tick
-  length. Halving the cell also costs Blue 0.6–0.7 of a vehicle at those ticks. This is the **largest single
+  At 12.5 m cells the tick has *not* settled: 0.611 → 0.649 from 7.5 s to 3.75 s, intervals
+  barely overlapping. A finer grid needs a finer tick.
+- *Cell size.* P(win) differs by **0.105** at 7.5 s (0.716 vs 0.611) and **0.065** at 3.75 s
+  (0.714 vs 0.649) between 25 m and 12.5 m cells, with non-overlapping intervals at every tick
+  length. Halving the cell also costs Blue 0.3–0.5 of a vehicle at those ticks. This is the **largest single
   numerical artifact in the model** — larger than the SBF-vs-Maneuver effect the simulation is
   built to measure, and larger than the tick effect at the converged tick. The mechanism is line-of-sight
   sampling: a finer grid resolves small terrain features that break sight lines, so Blue is
@@ -150,6 +167,14 @@ demo ground). Regenerated at commit `325b74d`; committed as
 > both magnitude (0.14–0.17, not 0.05) and direction of consequence (cell size is the dominant
 > artifact, not a minor one). The table above is what the committed script actually produces; the
 > superseded numbers have no surviving provenance and have been deleted.
+>
+> **Update (2026-11-29).** Both tables had provenance after all. The deleted 12.5 m numbers are
+> exactly what `scripts/convergence.py` produced on a CPU with AVX-512, and the table that replaced
+> them is what it produced without AVX-512 (the committed Windows run); the two broke ties in SBF
+> placement differently (see the correction under the worked result). With ties now broken the
+> same way everywhere, every machine produces the table above. At fine ticks the cell-size gap is
+> 0.07–0.11: larger than the deleted 0.05, smaller than the 0.14–0.17 that replaced it, and still
+> the largest numerical artifact in the model.
 
 ### Sensitivity: design, metamodel, Sobol indices
 

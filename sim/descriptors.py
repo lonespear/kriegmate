@@ -99,7 +99,7 @@ def select_terrains(desc_vectors, k, holdout_frac=0.2, seed=0):
     # hold out the picks whose descriptors are farthest from the centroid of the rest
     if n_hold:
         d_all = np.linalg.norm(Z[picks] - Z[picks].mean(0), axis=1)
-        order = np.argsort(-d_all)
+        order = np.argsort(-d_all, kind="stable")
         hold = [picks[i] for i in order[:n_hold]]
     else:
         hold = []
