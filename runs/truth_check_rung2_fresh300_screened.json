@@ -1,0 +1,38 @@
+[
+ {
+  "rung": 2,
+  "k": 300,
+  "n_reps": 300,
+  "disc_frac": 0.0,
+  "disc_abs": 0.0,
+  "alpha": 0.05,
+  "fresh_reference": true,
+  "min_count": 10,
+  "n_outputs": 79,
+  "mean_I2": 0.9768857686690718,
+  "frac_over_3": 0.0028259310810240836,
+  "rejected": {
+   "bonferroni": 22,
+   "kth": 16,
+   "max3": 46
+  },
+  "rate": {
+   "bonferroni": 0.07333333333333333,
+   "kth": 0.05333333333333334,
+   "max3": 0.15333333333333332
+  },
+  "over_3_by_metric": {
+   "p_win": 9,
+   "blue_hit_lt500": 5,
+   "red_hit_lt500": 15,
+   "blue_hit_gt1000": 11,
+   "red_loss_frac": 2,
+   "minutes": 4,
+   "blue_hit_500_1000": 6,
+   "red_hit_500_1000": 1,
+   "blue_kill_per_hit": 9,
+   "red_kill_per_hit": 3,
+   "red_hit_gt1000": 2
+  }
+ }
+]

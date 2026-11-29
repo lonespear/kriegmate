@@ -166,6 +166,27 @@ def metric_vars(res):
     return {k: v[1] for k, v in _all_metrics(res).items()}
 
 
+# The ratio metrics, with whether the ratio is a proportion (hits out of shots, so the complement,
+# misses, is a count too). Used by the minimum-count screen in sim.calibrate.
+RATIO_METRICS = {**{f"{side}_hit_{b}": True for side in ("blue", "red") for b in BANDS},
+                 "blue_kill_per_hit": False, "red_kill_per_hit": False}
+
+
+def metric_counts(res):
+    """For each ratio metric, the mean numerator and denominator count per replication (hits and
+    shots for a hit rate; kills and hits for kills per hit). A run of n replications expects
+    n times these counts, which is what decides whether the normal approximation behind the
+    ratio's delta-method variance can be trusted."""
+    n = res.n
+    out = {}
+    for q, b in enumerate(BANDS):
+        out[f"blue_hit_{b}"] = (float(res.blue_hits[:, q].sum() / n), float(res.blue_shots[:, q].sum() / n))
+        out[f"red_hit_{b}"] = (float(res.red_hits[:, q].sum() / n), float(res.red_shots[:, q].sum() / n))
+    out["blue_kill_per_hit"] = (float(res.red_losses.sum() / n), float(res.blue_hits.sum() / n))
+    out["red_kill_per_hit"] = (float(res.blue_losses.sum() / n), float(res.red_hits.sum() / n))
+    return out
+
+
 def run_vignette(terrain, vig, P, n, seed, n_plans=3, temperature=0.5, tick_s=None):
     """Run a vignette on one terrain over n_plans sampled Red plans (n replications total).
     seed: int or sequence of ints (SeedSequence entropy); plan p runs with entropy [*seed, p]."""
