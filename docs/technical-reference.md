@@ -954,7 +954,7 @@ and a multi-plan run.
 
 ## 14. Tests
 
-`python -m pytest -q` collects **63 tests**: **63 passed in 4 min 14 s** on 2026-11-29 (Linux,
+`python -m pytest -q` collects **76 tests**: **76 passed in 4 min 2 s** on 2026-11-30 (Linux,
 Python 3.13, `requirements-lock.txt`). The headless Streamlit app tests dominate the wall-clock
 time. Not yet rerun on Windows.
 
