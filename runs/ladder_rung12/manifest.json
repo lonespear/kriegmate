@@ -1,14 +1,12 @@
 {
- "created": "2026-11-29T18:51:52+00:00",
- "code_version": "git:f0f5e96+dirty",
+ "created": "2026-11-29T20:58:58+00:00",
+ "code_version": "git:dc26596+dirty",
  "dirty_source": [
-  "data/demo_terrain_12p5m.npz",
   "scripts/calibrate_ladder.py",
   "sim/calibrate.py",
-  "sim/terrain.py",
   "sim/vignettes.py"
  ],
- "params_hash": "574dc4ef552d",
+ "params_hash": "74583f576993",
  "seed": 0,
  "roster": "section",
  "roster_blue": [

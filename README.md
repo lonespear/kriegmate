@@ -108,7 +108,7 @@ Wilson interval and a replication count, from `runs/brigade_table.json`.
 | Kaplan–Meier and Aalen–Johansen recover exponential truths under censoring | `test_kaplan_meier_exponential`, `test_aalen_johansen_competing_exponentials` | **verified** |
 | GP metamodel + Sobol recover a known additive function | `test_metamodel_and_sobol_on_known_function` | **verified** |
 | History matching retains a hidden synthetic truth and shrinks the NROY volume | `test_history_match_keeps_truth_and_shrinks`, `runs/ladder_rung12/` | **verified** |
-| The NROY cutoff rules out the true parameters at about its stated rate (5%) however many outputs there are | `test_cutoff_rule_controls_false_rejection_of_the_truth`, `runs/truth_check_rung*.json` | **verified at rung 1** (4/100; old rule 10/100). **Not yet at rung 2**: 10/100 (old rule 24/100), from long-range hit rates with few shots |
+| The NROY cutoff rules out the true parameters at about its stated rate (5%) however many outputs there are | `test_cutoff_rule_controls_false_rejection_of_the_truth`, `test_minimum_count_screen_drops_hit_rates_with_too_few_hits_or_misses`, `runs/truth_check_rung*.json` | **verified at rung 1** (4/100; old rule 10/100). **Close at rung 2**: 22/300 (7%) once hit rates with too few hits or misses are left out; 10/100 before, 24/100 under the old rule |
 | The ladder carries lower-rung uncertainty up, and stops when nothing fits | `test_lower_rung_pool_is_carried_up_not_a_single_point`, `test_empty_nroy_stops_the_climb_and_names_the_output` | **verified** |
 | Common random numbers reduce variance in a real paired comparison | `runs/headline.json` (ρ = 0.49, variance ratio 0.507) | **verified** |
 | Discretization: 15 s ticks are not converged; 7.5 s and 3.75 s agree at 25 m cells; 25 m and 12.5 m agree at 3.75 s | `runs/convergence.json` | **verified** |
@@ -117,7 +117,7 @@ Wilson interval and a replication count, from `runs/brigade_table.json`.
 | Any parameter value, nation catalog, C2 profile, or resulting P(win) | — | **not validated — notional** |
 | Any statement about a real weapon system, unit, or army | — | **out of scope — do not quote** |
 
-`pytest -q` → **62 passed in 4 min 24 s** (2026-11-29, Linux, Python 3.13,
+`pytest -q` → **63 passed in 4 min 14 s** (2026-11-29, Linux, Python 3.13,
 `requirements-lock.txt`; includes the cutoff-rule, pool, stop-on-empty, same-ground and
 line-of-sight sampling tests added that day). Not yet rerun on Windows.
 
@@ -269,7 +269,7 @@ not validation, and it is fitted at company scale and applied at brigade scale.
 ```bash
 python -m venv .venv && source .venv/bin/activate     # Python 3.10+; results produced on 3.13
 pip install -r requirements-lock.txt                  # exact versions; requirements.txt has bounds
-python -m pytest -q                                   # 62 tests
+python -m pytest -q                                   # 63 tests
 
 streamlit run app.py                                  # company team, real or synthetic ground
 streamlit run app_brigade.py                          # brigade vs brigade (US / CN / RU / IR)
@@ -365,9 +365,11 @@ Every method below is implemented, unit-tested, and derived in
   box, which wastes points when the NROY set is thin and tilted.
 - The NROY cutoff's 5% false-rejection rate holds only if each implausibility behaves like
   |N(0, 1)| at the truth. On synthetic truth the denominators are right on average (mean I² ≈ 1
-  with no discrepancy term), but at rung 2 sparse long-range hit rates have heavier tails and the
-  rate is 10%. Against real data the discrepancy variance is a judgement, and the rate is only as
-  good as that judgement.
+  with no discrepancy term). Hit rates that rest on a handful of hits or misses break that, so
+  they are left out of the match (the minimum-count screen); that brings rung 2 from 10% to
+  about 7% (22/300) but throws away what those outputs say, and the last 2 points come from
+  somewhere else, probably a few variances that run low. Against real data the discrepancy variance is a
+  judgement, and the rate is only as good as that judgement.
 - Brigade results rest on **20 replications per pairing** (`runs/brigade_table.json`). A rate
   near 0.5 then carries a Wilson interval about 0.40 wide, so the table separates 2:1 from 1:1
   and nothing finer. Raising it to 100 takes about an hour of CPU.
@@ -386,10 +388,9 @@ such throughout. They are not intelligence products and carry no claim about any
    fire from, how Red may defend), so it does not change with the grid, and report comparisons
    over it. The cell-size study (above) shows the ranking turns on the plan, not on the
    line-of-sight method.
-2. Bring rung 2's false rejection of the truth down to 5%: it is 10/100 under the new rule
-   (24/100 under the old), driven by hit rates beyond 1000 m that rest on few shots
-   ([technical reference §8.7](docs/technical-reference.md#87-what-the-demo-run-showed)). Merge
-   range bands or require a minimum shot count before a hit rate is matched.
+2. Bring rung 2's false rejection of the truth the rest of the way to 5% (now 22/300 with the
+   minimum-count screen): check each output's variance at the truth and correct the ones that
+   run low ([technical reference §8.7](docs/technical-reference.md#87-what-the-demo-run-showed)).
 3. Commit a result artifact and manifest for every remaining quoted number (the raw aggregation
    gap, the C2 study).
 

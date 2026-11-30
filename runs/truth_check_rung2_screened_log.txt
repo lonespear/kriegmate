@@ -1,0 +1,11 @@
+terrain t0: Synthetic (b=0.007, f=0.04, relief=79 m)  openness500=0.34 relief=74
+terrain t1: Synthetic (b=0.004, f=0.28, relief=45 m)  openness500=0.29 relief=41
+terrain t2: Synthetic (b=0.002, f=0.13, relief=22 m)  openness500=0.59 relief=20
+terrain t3: Synthetic (b=0.012, f=0.10, relief=33 m)  openness500=0.49 relief=31
+terrain t4: Synthetic (b=0.001, f=0.08, relief=64 m)  openness500=0.51 relief=59
+terrain t5: Synthetic (b=0.002, f=0.02, relief=9 m)  openness500=0.77 relief=8
+training terrains ['t0', 't1', 't2', 't4'], held out ['t5']
+synthetic reference with hidden truth: {"lam_blue": 3.0, "lam_red": 2.5, "k_det": 1.2, "b_threat": 1.0, "pk_inf_rinf": 0.5, "pk_rinf_inf": 0.45}
+  minimum-count screen (at least 10 expected events each way in 300 replications) leaves out 9 outputs: blue_hit_gt1000, red_hit_500_1000, red_hit_gt1000
+  truth check, rung 2: 79 outputs, mean I^2 = 0.99; truth ruled out bonferroni 5/100, kth 7/100, max3 14/100; outputs over 3: {'red_hit_lt500': 5, 'blue_hit_gt1000': 6, 'blue_hit_lt500': 6, 'p_win': 2, 'blue_kill_per_hit': 2, 'minutes': 2, 'blue_hit_500_1000': 1}
+wrote /home/user/runs_wip2/truth2b

@@ -571,6 +571,21 @@ many outputs there are (`implausibility_cutoff`, `rule_statistic`, `--rule`):
 The old rule applied a single-output three-sigma cut to the largest of up to 88 outputs, so it
 ruled out the truth one time in five at rung 2. Appendix A.13 has the derivation.
 
+**Minimum-count screen.** Every rule above assumes that each I, at the true parameters, is close
+to the absolute value of a standard normal. For a hit rate that holds only when the run sees
+enough hits and enough misses. Beyond 1000 m a rung-2 section fires about 18 shots in 300
+replications and hits 2 or 3 of them: the estimate is lumpy and skewed, and its delta-method
+variance is itself noisy (exactly zero when every shot hits). So a ratio output (hit rate by band,
+kills per hit) is left out of the match when a run of `n_reps` replications, at the reference's
+own rates, would expect fewer than `min_count` (default 10) hits or fewer than 10 misses; for
+kills per hit, fewer than 10 kills or 10 hits. This is the usual "np ≥ 10 and n(1 − p) ≥ 10"
+rule for the normal approximation to a proportion (`screened_out`, `MIN_COUNT`,
+`--min-count`, 0 turns it off). The set of outputs depends only on the reference and `n_reps`,
+so every candidate is scored on the same outputs, and raising `n_reps` brings outputs back. A
+`SyntheticReference` supplies the counts itself (`vignettes.metric_counts`); a `TableReference`
+needs `<metric>_num_per_rep` and `<metric>_den_per_rep` columns for the screen to act, and uses
+every output without them. Held-out coverage applies the same screen.
+
 **Waves.** Each wave samples a Latin hypercube inside the current box (the first wave inside the
 prior), evaluates every output's I with `point_implausibilities`, applies the rule, and shrinks
 the box to the hull of the NROY points (never below `shrink_floor` per side). Seeds are
@@ -638,22 +653,22 @@ several waves means those outputs do not constrain those parameters.
 ### 8.7 What the demo run showed
 
 Rerun on 2026-11-29 after the three history-matching fixes (cutoff rule, pool carried up, stop on
-empty). The reference is produced by this same engine at hidden parameters, so a successful
+empty) and the minimum-count screen. The reference is produced by this same engine at hidden parameters, so a successful
 recovery validates the calibration pipeline, not the combat model.
 
 `python scripts/calibrate_ladder.py --rungs 1 2 --truth-check 20 --out runs/ladder_rung12`
 (defaults: six candidate terrains, five kept, four training and one held out; 300 replications,
-40 points per wave, two waves, Bonferroni rule at alpha = 0.05). Committed as
+40 points per wave, two waves, Bonferroni rule at alpha = 0.05, minimum count 10). Committed as
 `runs/ladder_rung12/` (state with the pool, recovery, stability, coverage, truth check, log,
 manifest).
 
-- Rung 1 (40 outputs, cutoff 3.23): 10/40 then 33/40 points NROY; box volume 0.149 → 0.129 of
-  the prior. All four truths inside the pool.
-- Rung 2 (88 outputs, cutoff 3.45), carrying 43 rung-1 vectors: 33/40 and 32/40 NROY; box volume
-  0.80 → 0.67. 65 joint vectors in the final pool, all ten truths inside its ranges. `lam_blue`,
+- Rung 1 (31 of 40 outputs after the screen, cutoff 3.15): 11/40 then 34/40 points NROY; box
+  volume 0.183 → 0.159 of the prior. All four truths inside the pool.
+- Rung 2 (80 of 88 outputs, cutoff 3.42), carrying 45 rung-1 vectors: 31/40 and 24/40 NROY; box
+  volume 0.82 → 0.60. 55 joint vectors in the final pool, all ten truths inside its ranges. `lam_blue`,
   `lam_red`, `k_det` and `b_threat` span nearly their whole priors: aggregate outcomes do not
   identify the targeting parameters (section 15).
-- Held-out 90% coverage: 1.00 over 33 outputs on one held-out terrain. Above 0.90, which says
+- Held-out 90% coverage: 0.97 over 30 outputs on one held-out terrain. Above 0.90, which says
   the predictive intervals are wide, as expected when four parameters span their priors.
 - Error trend: not computable with one held-out terrain (needs ≥ 2).
 
@@ -662,31 +677,52 @@ simulator K times at the hidden truth with fresh seeds and no discrepancy term, 
 behave like |N(0, 1)|. With `--truth-fresh-ref` each check also draws a new synthetic reference,
 which measures the rule's marginal rate (the one alpha refers to); without it every check is
 scored against the same reference draw, which is the position of anyone with one real data set.
-K = 100, 300 replications per output, reference 900:
+K = 100 unless marked, 300 replications per output, reference 900:
 
-| rung | outputs | reference | mean I² | max I > 3 (old) | Bonferroni (new default) | k-th largest |
-|---|---|---|---|---|---|---|
-| 1 | 40 | one draw | 0.97 | 10/100 | 4/100 | 1/100 |
-| 2 | 88 | one draw | 1.08 | 33/100 | 13/100 | 15/100 |
-| 2 | 88 | fresh each check | 0.99 | 24/100 | 10/100 | 13/100 |
+| rung | screen | outputs | reference | mean I² | max I > 3 (old) | Bonferroni (default) | k-th largest |
+|---|---|---|---|---|---|---|---|
+| 1 | none | 40 | one draw | 0.97 | 10/100 | 4/100 | 1/100 |
+| 1 | min count 10 (default) | 31 | one draw | 1.04 | 8/100 | 4/100 | 1/100 |
+| 2 | none | 88 | one draw | 1.08 | 33/100 | 13/100 | 15/100 |
+| 2 | none | 88 | fresh each check | 0.99 | 24/100 | 10/100 | 13/100 |
+| 2 | min count 10 (default) | 79 | one draw | 0.99 | 14/100 | **5/100** | 7/100 |
+| 2 | min count 10 (default) | 80 | fresh each check | 0.95 | 15/100 | **7/100** | 8/100 |
+| 2 | min count 10 (default) | 79 | fresh each check, K = 300 | 0.98 | 46/300 | **22/300** | 16/300 |
+| 2 | min count 20 | 78 | fresh each check, K = 300 | 0.98 | 44/300 | 21/300 | 15/300 |
+| 2 | min count 30 | 76 | fresh each check, K = 300 | 0.97 | 40/300 | 19/300 | 14/300 |
 
-Committed as `runs/truth_check_rung1.json`, `runs/truth_check_rung2.json` and
-`runs/truth_check_rung2_fresh.json`, with logs.
+Unscreened runs are committed as `runs/truth_check_rung1.json`, `runs/truth_check_rung2.json`
+and `runs/truth_check_rung2_fresh.json`; screened runs as `runs/truth_check_rung1_screened.json`,
+`runs/truth_check_rung2_screened.json`, `runs/truth_check_rung2_fresh_screened.json` and
+`runs/truth_check_rung2_fresh300_screened.json`, and the three K = 300 settings together in
+`runs/truth_check_rung2_fresh300_mincount.json` (the 20 and 30 runs split into three pieces of 100
+with `--truth-first`); all with logs. (Rerun the unscreened rows with
+`--min-count 0`.)
 
 - **Rung 1: the fix works.** The old rule's 10/100 matches 1 − 0.9973⁴⁰ = 0.10; Bonferroni gives
   4/100.
-- **Rung 2: the fix more than halves the error but does not reach 5%.** Mean I² ≈ 1 says the
-  denominators are right on average, so the excess is in the tails: the rule assumes each I is
-  close to |N(0, 1)|, and some outputs have heavier tails. Hit rates beyond 1000 m account for
-  most of the excess (14 of 37 exceedances with fresh references, 37 of 55 with one draw); they
-  rest on about 18–50 shots per 300 replications, where the delta-method normal approximation
-  for a ratio is poor. A per-output diagnostic (30 seeds against the one draw; not committed)
-  found the median ratio of empirical to delta-method variance between 0.8 and 1.35 for every
-  metric (1.43 for the sparsest output), and two outputs whose single reference draw sat 2.5–2.8
-  of its own standard errors off, which is why the one-draw rate is higher still. Fix still to make: merge range bands or require a minimum shot count before a
-  hit rate enters history matching (section 16).
+- **Rung 2: the minimum-count screen removes most of the excess but not all of it.** Without it,
+  Bonferroni ruled the truth out 13 times in 100 against one reference draw and 10 with a fresh
+  reference each check. Mean I² was close to 1, so the denominators were right on average and the
+  excess was in the tails: hit rates beyond 1000 m (and Red's near-certain hits at 500–1000 m)
+  rest on 2 or 3 expected hits or misses per 300 replications, where the normal approximation
+  behind the delta-method variance fails (section 8.4). The screen leaves those 8–9 outputs out
+  (79 or 80 of 88 remain). Bonferroni then rules the truth out 5/100 against one draw, and
+  22/300 = 7.3% over 300 fresh references (95% Wilson interval 4.9–10.9%; one-sided binomial
+  test against 5%, p = 0.05). So the rate is down from 10–13% to about 7%, not yet to 5%.
+- **The rest is not from sparse counts.** Raising the minimum count to 20 or 30 drops only one
+  to three more outputs and moves the rate to 21/300 and 19/300. The remaining exceedances are
+  spread over P(win), kills per hit and short-range hit rates, outputs with plenty of events. The
+  likeliest cause is that a few outputs' delta-method or binomial variances are somewhat too
+  small (the earlier per-output diagnostic found ratios of empirical to estimated variance up to
+  1.35; an output whose variance is 1.35 times its estimate exceeds the 3.42 cutoff about five
+  times as often as it should). That is a hypothesis, not yet checked. The k-th-largest rule
+  happens to land on 5% here (16/300), but it assumes independent outputs, so it is not a fix.
+- **Default kept at 10.** Higher counts throw away information for little gain.
+- **Rung 1 is unchanged at 4/100.** The screen drops 9 of its 40 outputs (short-range hit rates,
+  where the duel's few close shots almost always hit).
 - **The default discrepancy term hid all of this.** With the default discrepancy (5% of the
-  reference plus 0.02) mean I² falls to about 0.26 and every rule rarely rejects the truth
+  reference plus 0.02) mean I² falls to 0.17–0.34 and no rule rejects the truth in 20 checks
   (k = 20 checks in `runs/ladder_rung12/truth_check.json`).
 
 ---
@@ -856,7 +892,7 @@ All scripts add the repository root to `sys.path`, so run them from anywhere.
 | `scripts/convergence.py` | tick/cell sweep (section 10) | `--reps 2000 --seed 7 --out runs/convergence.json` | printed table + JSON + manifest |
 | `scripts/cell_size.py` | paired SBF vs Maneuver at several cell sizes on several terrains (10.1) | `--terrains 4 11 12 13 14 15 --cells 25 12.5 6.25 3.125 --reps 2000 --plans 0\|8 --sample both\|blue --temperature 0.5 --pin --jobs 4 --out runs/cell_size.json` | printed table + JSON + manifest |
 | `scripts/brigade_table.py` | the six-pairing brigade table with an interval on every rate (19.4) | `--reps 100 --seed 0 --terrain-seed 1 --out runs/brigade_table.json` | printed table + JSON |
-| `scripts/calibrate_ladder.py` | sample terrains, climb rungs, diagnostics | `--rungs 1 2 [3 4] --terrains 6 --keep 5 --reps 300 --design 40 --waves 2 --half 1500 --reference data.csv --seed 0 --rule bonferroni\|kth\|max3 --alpha 0.05 --disc-frac 0.05 --disc-abs 0.02 --truth-check K --truth-disc both\|default\|none --truth-fresh-ref --truth-only --out runs/<ts>` | `state.json` (with the pool), `recovery.json`, `stability.json`, `coverage.json`, `error_trend.json`, `truth_check.json`, `manifest.json`, `log.txt`; `stopped.json` and exit status 2 if a wave rules out everything |
+| `scripts/calibrate_ladder.py` | sample terrains, climb rungs, diagnostics | `--rungs 1 2 [3 4] --terrains 6 --keep 5 --reps 300 --design 40 --waves 2 --half 1500 --reference data.csv --seed 0 --rule bonferroni\|kth\|max3 --alpha 0.05 --disc-frac 0.05 --disc-abs 0.02 --truth-check K --truth-disc both\|default\|none --truth-fresh-ref --truth-first 0 --truth-only --min-count 10 --out runs/<ts>` | `state.json` (with the pool), `recovery.json`, `stability.json`, `coverage.json`, `error_trend.json`, `truth_check.json`, `manifest.json`, `log.txt`; `stopped.json` and exit status 2 if a wave rules out everything |
 | `scripts/doe_sobol.py` | design, GP, Sobol for one rung | `--rung 1 --design 60 --reps 600 --out runs/sobol.json` | printed indices + JSON |
 | `scripts/compare_coas.py` | KN selection over the 8 Blue COAs | `--delta 0.03 --alpha 0.05 --n0 100 --plans 3 --red Late --max-n 6000` | printed table |
 
@@ -918,7 +954,7 @@ and a multi-plan run.
 
 ## 14. Tests
 
-`python -m pytest -q` collects **62 tests**: **62 passed in 4 min 24 s** on 2026-11-29 (Linux,
+`python -m pytest -q` collects **63 tests**: **63 passed in 4 min 14 s** on 2026-11-29 (Linux,
 Python 3.13, `requirements-lock.txt`). The headless Streamlit app tests dominate the wall-clock
 time. Not yet rerun on Windows.
 
@@ -928,7 +964,7 @@ time. Not yet rerun on Windows.
 |---|---|
 | `tests/test_sim.py` | the same synthetic ground at every cell size, LOS samples every half cell and keeps a fixed standoff on fine grids, LOS blocking, hit probability vs brute force, Gumbel-max vs logit probabilities, OSM rasterization on synthetic Overpass JSON, terrain save/load, synthetic descriptor targets, scenario tables, every rung roster builds and runs, stochastic vs deterministic placement, engine determinism and bounds, substream CRN under a mechanic switch, tick rescaling, result concatenation, harmless Red never kills, duel monotone in Red lethality (a regression vignette) |
 | `tests/test_stats.py` | Wilson coverage, Kaplan–Meier and Aalen–Johansen against exponential truths, KN selects the best of four Gaussian systems, shrinkage behaviour, sup-t wider than pointwise, sequential stopping, CRN diagnostic, ratio interval coverage |
-| `tests/test_calibration.py` | descriptors track terrain, design and train/holdout split, terrain library caching, ParamSpec round trip and apply, vignette metrics, history matching keeps a synthetic truth and shrinks, GP + Sobol recover a known additive function, the cutoff rules' false-rejection rates (old rule ≈18% at 72 outputs, new rules ≤5%, Bonferroni also with duplicated outputs), an impossible reference stops the climb and names the output, the lower-rung pool is carried up rather than a point, vignettes accept sequence seeds, the truth check can draw a fresh reference each time |
+| `tests/test_calibration.py` | descriptors track terrain, design and train/holdout split, terrain library caching, ParamSpec round trip and apply, vignette metrics, history matching keeps a synthetic truth and shrinks, GP + Sobol recover a known additive function, the cutoff rules' false-rejection rates (old rule ≈18% at 72 outputs, new rules ≤5%, Bonferroni also with duplicated outputs), an impossible reference stops the climb and names the output, the lower-rung pool is carried up rather than a point, vignettes accept sequence seeds, the truth check can draw a fresh reference each time, the minimum-count screen drops hit rates with too few hits or misses and only those |
 | `tests/test_app.py` | headless app: load, run, sliders, segmented controls, simultaneous-band toggle, play; multi-plan run |
 | `tests/test_brigade.py` | PK derivation ordering, nation catalogs run in the entity engine, force structure with all functional battalions and scaling, brigade engine determinism and force-ratio monotonicity, obstacles depend on engineers, aviation losses bounded, correction loads, coarse OSM rasterizer, every COA and nation pair runs, terrain wrapping, zero-sum LP and bootstrap |
 | `tests/test_app_brigade.py` | headless brigade app: run a pairing, move the playback slider, solve the game |
@@ -967,10 +1003,11 @@ terrain library to check that fixed parameters do not drift (section 15).
   each grid, SBF vs Maneuver flips sign across cell sizes on four of six terrains; with the plan
   held fixed it holds on five of six. Levels still move with the cell size, by up to 0.3 in
   P(win) from 25 m to 3.125 m.
-- The NROY cutoff holds its 5% false-rejection rate at rung 1 (4/100) but not yet at rung 2
-  (10/100 with fresh references, 13/100 against one reference draw; the old rule gave 24 and
-  33). The excess comes from hit rates beyond 1000 m, which rest on few shots and have heavier
-  tails than the rule assumes (section 8.7).
+- The NROY cutoff holds about its 5% false-rejection rate at rung 1 (4/100) and, with the
+  minimum-count screen, close to it at rung 2: 5/100 against one reference draw and 22/300 (7%)
+  over 300 fresh references, down from 13/100 and 10/100. The screen leaves out the hit rates
+  that rest on a handful of hits or misses; the remaining 2 points of excess are not from sparse
+  counts (section 8.7).
 - Rung 2's choice-model parameters (`lam_blue`, `lam_red`, `b_threat`) are not identifiable
   from aggregate outcomes. Identifying them needs choice-level data (who shot whom, when, with
   what alternatives available), fitted by conditional-logit maximum likelihood; that is the
@@ -1006,8 +1043,12 @@ In the order the plan set: rigor first, then complexity.
 - Plan distributions in world coordinates for COA comparisons (where tanks may fire from, how
   Red may defend), so the comparison is over plans and does not move with the grid (10.1). An
   exact vector LOS method is not indicated by the cell-size study.
-- Range-band hit rates with few shots (beyond 1000 m at rung 2): merge bands or require a
-  minimum shot count before an output enters history matching (8.7).
+- Find the last ~2 points of rung-2 false rejection (22/300 against 5%): measure each output's
+  empirical-to-estimated variance ratio at the truth and inflate the variances that run low,
+  or bootstrap the implausibility denominator (8.7).
+- Ratio outputs dropped by the minimum-count screen carry information the match no longer uses.
+  Pooling range bands, or modelling hits as binomial counts in the implausibility instead of a
+  normal ratio, would keep it (8.4, 8.7).
 - Replace box refocusing in history matching with emulator-based implausibility (GP per output)
   so later waves need fewer simulator runs.
 - Real-ground terrain library: candidate pool from a list of training-area coordinates,

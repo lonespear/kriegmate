@@ -163,3 +163,30 @@ def test_truth_check_can_draw_a_fresh_reference_each_time():
                           log=lambda *_: None, fresh_reference=True)
     assert out["fresh_reference"] and out["n_outputs"] > 0
     assert len({s for s, _ in seen}) == 3      # the original draw, then one new one per check
+
+
+def test_minimum_count_screen_drops_hit_rates_with_too_few_hits_or_misses():
+    """A hit rate whose run would expect only a handful of hits, or a handful of misses, is left out
+    of the match: its delta-method variance is not trustworthy there. The set of outputs is fixed
+    by the reference and n_reps, not by the candidate."""
+    from sim.calibrate import _reference_outcomes, screened_out
+    from sim.vignettes import RATIO_METRICS
+    # 0.06 shots per replication at a 14% hit rate: 300 reps expect 2.5 hits -> dropped
+    counts = {"blue_hit_gt1000": (0.0084, 0.06), "blue_hit_lt500": (2.6, 6.2),
+              "red_hit_gt1000": (0.166, 0.175),     # 95% hits: only 2.7 misses expected -> dropped
+              "blue_kill_per_hit": (0.9, 1.6)}      # kills and hits both plentiful -> kept
+    drop = screened_out(counts, 300, 10)
+    assert set(drop) == {"blue_hit_gt1000", "red_hit_gt1000"}
+    assert screened_out(counts, 300, 0) == {}
+    assert set(screened_out(counts, 3000, 10)) == set()       # ten times the runs: all usable
+    assert all(m in RATIO_METRICS for m in drop)
+
+    t = {"t": synthetic_terrain(half=1500.0, seed=0)}
+    ref = SyntheticReference(default_params(), n=60, seed=5, n_plans=1)
+    vigs = rung_vignettes(1)
+    full = _reference_outcomes(t, vigs, ref)
+    few = _reference_outcomes(t, vigs, ref, n_reps=40, min_count=10)
+    z_full, z_few = full["t", vigs[0]][0], few["t", vigs[0]][0]
+    expect = {m for m in screened_out(ref.counts("t", t["t"], vigs[0]), 40, 10) if np.isfinite(z_full[m])}
+    assert set(z_full) - set(z_few) == set(expect)
+    assert "p_win" in z_few                     # non-ratio outputs are never screened
