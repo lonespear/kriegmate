@@ -32,7 +32,8 @@ from scipy.stats import qmc
 
 from .descriptors import DESCRIPTOR_NAMES
 from .units import default_params
-from .vignettes import METRICS, apply_theta, metric_vars, metrics_of, run_vignette
+from .vignettes import (METRICS, RATIO_METRICS, apply_theta, metric_counts, metric_vars, metrics_of,
+                        run_vignette)
 
 
 # ---------------------------------------------------------------- reference sources
@@ -43,30 +44,50 @@ class SyntheticReference:
         self.P, self.n, self.seed, self.n_plans = P_true, n, seed, n_plans
         self._cache = {}
 
-    def outcomes(self, terrain_key, terrain, vig):
+    def _run(self, terrain_key, terrain, vig):
         key = (terrain_key, vig)
         if key not in self._cache:
             res = run_vignette(terrain, vig, self.P, self.n, seed=self.seed, n_plans=self.n_plans)
-            self._cache[key] = (metrics_of(res), metric_vars(res))
+            self._cache[key] = (metrics_of(res), metric_vars(res), metric_counts(res))
         return self._cache[key]
+
+    def outcomes(self, terrain_key, terrain, vig):
+        return self._run(terrain_key, terrain, vig)[:2]
+
+    def counts(self, terrain_key, terrain, vig):
+        """Mean numerator and denominator per replication of each ratio metric (see metric_counts)."""
+        return self._run(terrain_key, terrain, vig)[2]
 
 
 class TableReference:
     """Reference outcomes from a table with columns
-    terrain_key, rung, armor, recon, fires, red_coa, <metric>, <metric>_var for each metric."""
+    terrain_key, rung, armor, recon, fires, red_coa, <metric>, <metric>_var for each metric.
+    Optional columns <metric>_num_per_rep and <metric>_den_per_rep (for the ratio metrics: e.g.
+    hits and shots per engagement in the data) switch on the minimum-count screen for that
+    metric; without them every ratio metric is used."""
 
     def __init__(self, df):
         self.df = df
 
-    def outcomes(self, terrain_key, terrain, vig):
+    def _row(self, terrain_key, vig):
         d = self.df
         row = d[(d.terrain_key == terrain_key) & (d.rung == vig.rung) & (d.armor == vig.armor)
                 & (d.recon == vig.recon) & (d.fires == vig.fires) & (d.red_coa == vig.red_coa)]
-        if row.empty:
+        return None if row.empty else row.iloc[0]
+
+    def outcomes(self, terrain_key, terrain, vig):
+        row = self._row(terrain_key, vig)
+        if row is None:
             return None
-        row = row.iloc[0]
         return ({m: float(row[m]) for m in METRICS if m in row},
                 {m: float(row[f"{m}_var"]) for m in METRICS if f"{m}_var" in row})
+
+    def counts(self, terrain_key, terrain, vig):
+        row = self._row(terrain_key, vig)
+        if row is None:
+            return {}
+        return {m: (float(row[f"{m}_num_per_rep"]), float(row[f"{m}_den_per_rep"])) for m in RATIO_METRICS
+                if f"{m}_num_per_rep" in row and f"{m}_den_per_rep" in row}
 
 
 # ---------------------------------------------------------------- history matching
@@ -188,15 +209,59 @@ def _vig_label(vig):
     return f"{vig.armor}/R{int(vig.recon)}F{int(vig.fires)}/{vig.red_coa}"
 
 
-def _reference_outcomes(terrains, vignettes, reference):
-    refs = {}
+# Minimum-count screen. A hit rate is a ratio of two counts (hits / shots), and its implausibility
+# uses the delta-method variance, which assumes the ratio is close to normal. That fails when a
+# run sees only a handful of hits or a handful of misses: at long range a section fires about 18
+# shots per 300 replications and hits 2 or 3 of them, so the estimate is lumpy, skewed, and its
+# estimated variance is itself very noisy (exactly 0 when every shot hits). Those outputs were most
+# of the truth's false rejections at rung 2. The screen drops a ratio output from the match when a
+# run of n_reps replications, at the reference's own rates, would expect fewer than min_count
+# events in the numerator or (for hit rates) fewer than min_count misses: the usual "np >= 10 and
+# n(1 - p) >= 10" rule for the normal approximation to a proportion. The set of outputs depends only
+# on the reference and n_reps, so every candidate is scored on the same outputs.
+MIN_COUNT = 10
+
+
+def screened_out(counts, n_reps, min_count=MIN_COUNT):
+    """Ratio metrics whose expected counts in a run of n_reps replications fall below min_count.
+    counts: {metric: (numerator per rep, denominator per rep)}. Returns {metric: reason}."""
+    out = {}
+    if not min_count:
+        return out
+    for m, (num, den) in counts.items():
+        if m not in RATIO_METRICS:
+            continue
+        e_num, e_den = n_reps * num, n_reps * den
+        e_other = e_den - e_num if RATIO_METRICS[m] else e_den
+        if e_num < min_count or e_other < min_count:
+            what = "misses" if RATIO_METRICS[m] else "denominator events"
+            out[m] = f"expects {e_num:.1f} events and {e_other:.1f} {what} in {n_reps} replications"
+    return out
+
+
+def _reference_outcomes(terrains, vignettes, reference, n_reps=None, min_count=MIN_COUNT, log=None):
+    """Reference outcomes keyed by (terrain, vignette). With n_reps given, ratio outputs that fail
+    the minimum-count screen are left out of the reference (and so out of the match)."""
+    refs, dropped = {}, []
     for tk, t in terrains.items():
         for vig in vignettes:
             r = reference.outcomes(tk, t, vig)
-            if r is not None:
-                refs[tk, vig] = r
+            if r is None:
+                continue
+            z, zv = r
+            if n_reps is not None and min_count and hasattr(reference, "counts"):
+                drop = {m: why for m, why in screened_out(reference.counts(tk, t, vig), n_reps, min_count).items()
+                        if m in z and np.isfinite(z[m])}     # outputs that would otherwise be matched
+                if drop:
+                    z = {m: v for m, v in z.items() if m not in drop}
+                    dropped += [(tk, _vig_label(vig), m, why) for m, why in drop.items()]
+            refs[tk, vig] = (z, zv)
     if not refs:
         raise ValueError("No reference outcomes match the vignettes at this rung.")
+    if log and dropped:
+        log(f"  minimum-count screen (at least {min_count} expected events each way in {n_reps} "
+            f"replications) leaves out {len(dropped)} outputs: "
+            + ", ".join(sorted({f"{m}" for _, _, m, _ in dropped})))
     return refs
 
 
@@ -219,7 +284,7 @@ def point_implausibilities(P, terrains, refs, n_reps, seed, n_plans=3, disc_frac
 
 def history_match(rung, specs, P_base, terrains, vignettes, reference, n_reps=300, m=60,
                   waves=3, threshold=3.0, disc_frac=0.05, seed=0, log=print, shrink_floor=0.05,
-                  n_plans=3, rule="bonferroni", alpha=0.05, carry=None, disc_abs=0.02):
+                  n_plans=3, rule="bonferroni", alpha=0.05, carry=None, disc_abs=0.02, min_count=MIN_COUNT):
     """Run `waves` waves of history matching at one rung.
 
     terrains: dict terrain_key -> Terrain (training set). vignettes: list of Vignette at this rung.
@@ -230,6 +295,7 @@ def history_match(rung, specs, P_base, terrains, vignettes, reference, n_reps=30
     were not ruled out. Each candidate is run with one row drawn at random, so lower-rung
     uncertainty is carried into this rung's test instead of being fixed at one point.
     seed: int or sequence of ints (SeedSequence entropy); every run gets its own seed.
+    min_count: minimum-count screen for ratio outputs (see screened_out); 0 turns it off.
     Raises NoPlausibleParameters if a wave rules out every candidate.
     Returns list of Wave.
     """
@@ -237,7 +303,7 @@ def history_match(rung, specs, P_base, terrains, vignettes, reference, n_reps=30
     box = np.array([[0.0, 1.0]] * d)
     out = []
     ent = _entropy(seed)
-    refs = _reference_outcomes(terrains, vignettes, reference)
+    refs = _reference_outcomes(terrains, vignettes, reference, n_reps, min_count, log)
     lower_names, lower_vals = carry if carry is not None else ([], None)
     for w in range(waves):
         U = _box_sample(box, m, ent + [w, 0])
@@ -299,7 +365,7 @@ def pool_from_waves(waves, lower_names, specs):
 
 def run_ladder(rungs, terrains, reference, lib_specs, *, n_reps=300, m=60, waves=3, seed=0,
                log=print, P0=None, half=1500.0, rule="bonferroni", alpha=0.05, n_plans=3,
-               disc_frac=0.05, disc_abs=0.02):
+               disc_frac=0.05, disc_abs=0.02, min_count=MIN_COUNT):
     """Climb the ladder. At each rung only that rung's parameters are free; each candidate is run
     with lower-rung values drawn from the pool of vectors not ruled out below, and the vectors not
     ruled out at this rung (with the lower values they used) become the pool for the next rung.
@@ -315,7 +381,7 @@ def run_ladder(rungs, terrains, reference, lib_specs, *, n_reps=300, m=60, waves
         ws = history_match(rung, specs, P_base, terrains, rung_vignettes(rung, half), reference,
                            n_reps=n_reps, m=m, waves=waves, seed=_entropy(seed) + [rung], log=log,
                            rule=rule, alpha=alpha, carry=carry, n_plans=n_plans, disc_frac=disc_frac,
-                           disc_abs=disc_abs)
+                           disc_abs=disc_abs, min_count=min_count)
         state.waves.extend(ws)
         state.names, state.pool, stats = pool_from_waves(ws, state.names, specs)
         best = state.pool[int(np.argmin(stats))]
@@ -330,7 +396,7 @@ def run_ladder(rungs, terrains, reference, lib_specs, *, n_reps=300, m=60, waves
 # ---------------------------------------------------------------- diagnostics
 def truth_rejection(P_true, rung, terrains, reference, *, n_reps=300, k=20, seed=0, half=1500.0,
                     n_plans=3, disc_frac=0.05, disc_abs=0.02, alpha=0.05, rules=CUTOFF_RULES, log=print,
-                    fresh_reference=False):
+                    fresh_reference=False, min_count=MIN_COUNT, first=0):
     """Check the cutoff rule where the answer is known: evaluate the true parameters k times with
     independent Monte Carlo seeds against a synthetic reference, and count how often each rule
     would rule the truth out. A sound rule rules it out at most about alpha of the time.
@@ -342,19 +408,22 @@ def truth_rejection(P_true, rung, terrains, reference, *, n_reps=300, k=20, seed
     own standard errors off is ruled out far more often than alpha, in every check. That is the
     situation of one real data set. With fresh_reference=True (SyntheticReference only) each
     check draws its own reference too, which measures the rule's marginal rate, the one alpha
-    refers to."""
+    refers to.
+
+    first: index of the first check (checks first .. first + k - 1), so a long check can be split
+    across processes and the pieces added up; each check's seeds depend only on its index."""
     from .vignettes import rung_vignettes
     vigs = rung_vignettes(rung, half)
-    refs = _reference_outcomes(terrains, vigs, reference)
+    refs = _reference_outcomes(terrains, vigs, reference, n_reps, min_count, log)
     out = dict(rung=rung, k=k, n_reps=n_reps, disc_frac=disc_frac, disc_abs=disc_abs, alpha=alpha,
-               fresh_reference=bool(fresh_reference))
+               fresh_reference=bool(fresh_reference), min_count=min_count, first=first)
     I2, n_out, rej, over3 = [], 0, {r: 0 for r in rules}, {}
-    for j in range(k):
+    for j in range(first, first + k):
         if fresh_reference:
             ref_j = type(reference)(reference.P, n=reference.n,
                                     seed=[*np.atleast_1d(reference.seed).tolist(), 31, j],
                                     n_plans=reference.n_plans)
-            refs = _reference_outcomes(terrains, vigs, ref_j)
+            refs = _reference_outcomes(terrains, vigs, ref_j, n_reps, min_count)
         Is = point_implausibilities(P_true, terrains, refs, n_reps, _entropy(seed) + [rung, 9, j],
                                     n_plans, disc_frac, disc_abs)
         vals = list(Is.values())
@@ -396,7 +465,7 @@ def stability_report(waves):
 
 
 def coverage_report(state, specs_by_rung, holdout, vignettes_by_rung, reference, n_reps=300,
-                    k_theta=20, level=0.9, seed=0, log=print):
+                    k_theta=20, level=0.9, seed=0, log=print, min_count=MIN_COUNT):
     """On held-out terrains, predict each reference output with k_theta parameter vectors drawn
     from the ladder's pool (joint parameter uncertainty across every rung climbed) plus Monte
     Carlo noise, and report how often the central `level` prediction interval covers the
@@ -413,6 +482,9 @@ def coverage_report(state, specs_by_rung, holdout, vignettes_by_rung, reference,
                 if ref is None:
                     continue
                 z, zv = ref
+                if min_count and hasattr(reference, "counts"):
+                    drop = screened_out(reference.counts(tk, t, vig), n_reps, min_count)
+                    z = {m: v for m, v in z.items() if m not in drop}
                 preds = {m: [] for m in METRICS}
                 for j in range(k_theta):
                     if len(state.pool):

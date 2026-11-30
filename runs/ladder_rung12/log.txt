@@ -6,29 +6,35 @@ terrain t4: Synthetic (b=0.001, f=0.08, relief=64 m)  openness500=0.51 relief=59
 terrain t5: Synthetic (b=0.002, f=0.02, relief=9 m)  openness500=0.77 relief=8
 training terrains ['t0', 't1', 't2', 't4'], held out ['t5']
 synthetic reference with hidden truth: {"theta0_tank": 0.00025, "theta0_at": 0.0005, "pk_tank_at": 0.7, "pk_at_tank": 0.5, "lam_blue": 3.0, "lam_red": 2.5, "k_det": 1.2, "b_threat": 1.0, "pk_inf_rinf": 0.5, "pk_rinf_inf": 0.45}
-  truth check, rung 1: 40 outputs, mean I^2 = 0.27; truth ruled out bonferroni 0/20, kth 0/20, max3 0/20
-  truth check, rung 1: 40 outputs, mean I^2 = 1.00; truth ruled out bonferroni 1/20, kth 0/20, max3 3/20
-  truth check, rung 2: 88 outputs, mean I^2 = 0.25; truth ruled out bonferroni 2/20, kth 2/20, max3 2/20
-  truth check, rung 2: 88 outputs, mean I^2 = 1.00; truth ruled out bonferroni 2/20, kth 2/20, max3 4/20
+  minimum-count screen (at least 10 expected events each way in 300 replications) leaves out 9 outputs: blue_hit_lt500, red_hit_500_1000, red_hit_lt500
+  truth check, rung 1: 31 outputs, mean I^2 = 0.34; truth ruled out bonferroni 0/20, kth 0/20, max3 0/20
+  minimum-count screen (at least 10 expected events each way in 300 replications) leaves out 9 outputs: blue_hit_lt500, red_hit_500_1000, red_hit_lt500
+  truth check, rung 1: 31 outputs, mean I^2 = 1.07; truth ruled out bonferroni 2/20, kth 0/20, max3 3/20; outputs over 3: {'red_kill_per_hit': 1, 'blue_kill_per_hit': 1, 'blue_hit_500_1000': 1}
+  minimum-count screen (at least 10 expected events each way in 300 replications) leaves out 8 outputs: blue_hit_gt1000, red_hit_500_1000, red_hit_gt1000
+  truth check, rung 2: 80 outputs, mean I^2 = 0.17; truth ruled out bonferroni 0/20, kth 0/20, max3 0/20
+  minimum-count screen (at least 10 expected events each way in 300 replications) leaves out 8 outputs: blue_hit_gt1000, red_hit_500_1000, red_hit_gt1000
+  truth check, rung 2: 80 outputs, mean I^2 = 0.92; truth ruled out bonferroni 0/20, kth 0/20, max3 2/20; outputs over 3: {'red_kill_per_hit': 1, 'red_hit_lt500': 1}
 Rung 1: 4 free parameters, 4 training terrains
-  rung 1 wave 1: 10/40 NROY (bonferroni, cutoff 3.23 on the largest I), min statistic = 2.08, box volume 0.149
-  rung 1 wave 2: 33/40 NROY (bonferroni, cutoff 3.23 on the largest I), min statistic = 1.38, box volume 0.129
-  43 vectors not ruled out; best point: theta0_tank=0.000297, theta0_at=0.000703, pk_tank_at=0.722, pk_at_tank=0.468
-Rung 2: 6 free parameters, 4 training terrains, 43 lower-rung vectors carried up
-  rung 2 wave 1: 33/40 NROY (bonferroni, cutoff 3.45 on the largest I), min statistic = 1.28, box volume 0.796
-  rung 2 wave 2: 32/40 NROY (bonferroni, cutoff 3.45 on the largest I), min statistic = 1.37, box volume 0.674
-  65 vectors not ruled out; best point: theta0_tank=0.000229, theta0_at=0.000521, pk_tank_at=0.732, pk_at_tank=0.602, lam_blue=1.01, lam_red=1.46, k_det=1.35, b_threat=1.16, pk_inf_rinf=0.397, pk_rinf_inf=0.454
-Pool of 65 not-ruled-out vectors vs truth (range, middle 90%, prior):
-  theta0_tank      [0.0001645, 0.0004336]  90% [0.0001694, 0.0004244]  prior [0.00015, 0.0008]  truth 0.00025  inside
-  theta0_at        [0.0002207, 0.0008518]  90% [0.0002519, 0.000721]  prior [0.0002, 0.0015]  truth 0.0005  inside
-  pk_tank_at       [0.5007, 0.8717]  90% [0.5095, 0.8094]  prior [0.4, 0.9]  truth 0.7  inside
-  pk_at_tank       [0.3843, 0.6568]  90% [0.3895, 0.6417]  prior [0.3, 0.85]  truth 0.5  inside
-  lam_blue         [1.01, 7.241]  90% [1.134, 6.71]  prior [1, 8]  truth 3  inside
-  lam_red          [1.006, 7.806]  90% [1.102, 7.124]  prior [1, 8]  truth 2.5  inside
-  k_det            [0.4054, 2.43]  90% [0.4449, 2.265]  prior [0.4, 2.5]  truth 1.2  inside
-  b_threat         [0.03337, 2.392]  90% [0.1284, 2.286]  prior [0, 2.5]  truth 1  inside
-  pk_inf_rinf      [0.3086, 0.6985]  90% [0.3275, 0.686]  prior [0.3, 0.7]  truth 0.5  inside
-  pk_rinf_inf      [0.3185, 0.698]  90% [0.3351, 0.6677]  prior [0.3, 0.7]  truth 0.45  inside
-Held-out coverage at 90%: 1.00 over 33 outputs
+  minimum-count screen (at least 10 expected events each way in 300 replications) leaves out 9 outputs: blue_hit_lt500, red_hit_500_1000, red_hit_lt500
+  rung 1 wave 1: 11/40 NROY (bonferroni, cutoff 3.15 on the largest I), min statistic = 2.08, box volume 0.183
+  rung 1 wave 2: 34/40 NROY (bonferroni, cutoff 3.15 on the largest I), min statistic = 1.31, box volume 0.159
+  45 vectors not ruled out; best point: theta0_tank=0.000331, theta0_at=0.000343, pk_tank_at=0.752, pk_at_tank=0.506
+Rung 2: 6 free parameters, 4 training terrains, 45 lower-rung vectors carried up
+  minimum-count screen (at least 10 expected events each way in 300 replications) leaves out 8 outputs: blue_hit_gt1000, red_hit_500_1000, red_hit_gt1000
+  rung 2 wave 1: 31/40 NROY (bonferroni, cutoff 3.42 on the largest I), min statistic = 1.35, box volume 0.815
+  rung 2 wave 2: 24/40 NROY (bonferroni, cutoff 3.42 on the largest I), min statistic = 1.30, box volume 0.601
+  55 vectors not ruled out; best point: theta0_tank=0.000304, theta0_at=0.000573, pk_tank_at=0.727, pk_at_tank=0.391, lam_blue=5.81, lam_red=2.85, k_det=2, b_threat=2.22, pk_inf_rinf=0.339, pk_rinf_inf=0.387
+Pool of 55 not-ruled-out vectors vs truth (range, middle 90%, prior):
+  theta0_tank      [0.0001586, 0.000441]  90% [0.0001687, 0.0004331]  prior [0.00015, 0.0008]  truth 0.00025  inside
+  theta0_at        [0.0002354, 0.0009499]  90% [0.00025, 0.0007747]  prior [0.0002, 0.0015]  truth 0.0005  inside
+  pk_tank_at       [0.5523, 0.8717]  90% [0.5597, 0.8265]  prior [0.4, 0.9]  truth 0.7  inside
+  pk_at_tank       [0.3881, 0.6608]  90% [0.3903, 0.6581]  prior [0.3, 0.85]  truth 0.5  inside
+  lam_blue         [1.01, 7.241]  90% [1.115, 6.478]  prior [1, 8]  truth 3  inside
+  lam_red          [1.006, 7.806]  90% [1.093, 7.013]  prior [1, 8]  truth 2.5  inside
+  k_det            [0.4054, 2.43]  90% [0.4571, 2.283]  prior [0.4, 2.5]  truth 1.2  inside
+  b_threat         [0.03337, 2.461]  90% [0.1389, 2.304]  prior [0, 2.5]  truth 1  inside
+  pk_inf_rinf      [0.3172, 0.6985]  90% [0.3306, 0.6819]  prior [0.3, 0.7]  truth 0.5  inside
+  pk_rinf_inf      [0.3007, 0.6867]  90% [0.3198, 0.6549]  prior [0.3, 0.7]  truth 0.45  inside
+Held-out coverage at 90%: 0.97 over 30 outputs
 error-trend flags: 0 of 0
-wrote /home/user/runs_wip/ladder
+wrote /home/user/runs_wip2/ladder_rung12

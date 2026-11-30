@@ -23,7 +23,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from sim.calibrate import (CUTOFF_RULES, NoPlausibleParameters, SyntheticReference,  # noqa: E402
+from sim.calibrate import (CUTOFF_RULES, MIN_COUNT, NoPlausibleParameters, SyntheticReference,  # noqa: E402
                            TableReference, coverage_report, error_trend,
                            run_ladder, save_state, stability_report, truth_rejection)
 from sim.descriptors import TerrainLibrary, select_terrains, synthetic_design               # noqa: E402
@@ -60,6 +60,11 @@ def main():
                     help="draw a new synthetic reference for every truth check (the marginal rate)")
     ap.add_argument("--truth-disc", choices=["both", "default", "none"], default="both",
                     help="discrepancy tolerance(s) to use in the truth check")
+    ap.add_argument("--truth-first", type=int, default=0,
+                    help="index of the first truth check, to split a long check across processes")
+    ap.add_argument("--min-count", type=int, default=MIN_COUNT,
+                    help="leave out a hit rate (or kills per hit) when a run would expect fewer than this "
+                         "many hits or misses; 0 uses every output (the old behaviour)")
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
 
@@ -109,7 +114,8 @@ def main():
             for df, dab in discs:
                 checks.append(truth_rejection(P_true, r, train, reference, n_reps=a.reps, k=a.truth_check,
                                               seed=a.seed, half=a.half, disc_frac=df, disc_abs=dab,
-                                              alpha=a.alpha, log=log, fresh_reference=a.truth_fresh_ref))
+                                              alpha=a.alpha, log=log, fresh_reference=a.truth_fresh_ref,
+                                              min_count=a.min_count, first=a.truth_first))
         json.dump(checks, open(os.path.join(out, "truth_check.json"), "w"), indent=1)
         if a.truth_only:
             log(f"wrote {out}")
@@ -119,7 +125,7 @@ def main():
     try:
         state = run_ladder(a.rungs, train, reference, specs, n_reps=a.reps, m=a.design, waves=a.waves,
                            seed=a.seed, log=log, half=a.half, rule=a.rule, alpha=a.alpha,
-                           disc_frac=a.disc_frac, disc_abs=a.disc_abs)
+                           disc_frac=a.disc_frac, disc_abs=a.disc_abs, min_count=a.min_count)
     except NoPlausibleParameters as e:
         log(f"STOPPED: {e}")
         json.dump(dict(rung=e.rung, wave=e.wave, n_points=e.n_points, min_stat=e.min_stat,
@@ -150,7 +156,7 @@ def main():
     if hold:
         rows, cov = coverage_report(state, {r: FREE[r] for r in a.rungs}, hold,
                                     {r: rung_vignettes(r, a.half) for r in a.rungs}, reference,
-                                    n_reps=a.reps, k_theta=10, seed=a.seed, log=log)
+                                    n_reps=a.reps, k_theta=10, seed=a.seed, log=log, min_count=a.min_count)
         json.dump(rows, open(os.path.join(out, "coverage.json"), "w"), indent=1, default=float)
         trend = error_trend(rows, descs)
         json.dump(trend, open(os.path.join(out, "error_trend.json"), "w"), indent=1, default=float)

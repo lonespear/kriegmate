@@ -267,6 +267,21 @@ the true parameters of a synthetic reference, computes every output's $I$ with
 $\sigma_{\text{disc}}=0$, and reports $\overline{I^2}$ (which should be near 1) and the fraction
 of the $K$ that each rule rules out.
 
+**Ratio outputs with few events.** A hit rate is $\hat p=H/S$, hits over shots summed over the
+replications, and its variance comes from the delta method,
+$\operatorname{Var}(\hat p)\approx \hat p^2\big(\tfrac{\hat\sigma_H^2}{\bar H^2}+\tfrac{\hat\sigma_S^2}{\bar S^2}-\tfrac{2\hat\sigma_{HS}}{\bar H\bar S}\big)/R$.
+Both the normality of $\hat p$ and the accuracy of this estimated variance need many hits *and*
+many misses: with 2 or 3 expected hits the sampling distribution is skewed and lumpy, and the
+estimated variance swings with the realised count (it is 0 when every shot hits, which makes $I$
+enormous). The rules above then see far more $|I|>3$ than a normal tail allows. The screen
+(`screened_out`) uses the standard condition for the normal approximation to a binomial
+proportion, $E[H]\ge m$ and $E[S-H]\ge m$ with $m=10$, evaluated at the reference's rates per
+replication times the run size $R$ (`n_reps`); for kills per hit it asks $E[\text{kills}]\ge m$
+and $E[\text{hits}]\ge m$. An output that fails is dropped from the match for every candidate,
+so the screen chooses which outputs are matched, not which candidates pass. Dropping an output
+loses its information about $\theta$; at rung 2 the dropped outputs are long-range hit rates,
+which mainly inform the rung-1 accuracy parameters, already constrained below.
+
 Waves sample a Latin hypercube (A.14) in the current box, apply the rule, and refocus the box on
 the hull of the non-implausible points, never narrowing a side below `shrink_floor`. The output
 is a *region* (NROY), not a point: if several outputs cannot distinguish two parameters, the
