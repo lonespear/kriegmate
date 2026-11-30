@@ -8,6 +8,8 @@ Usage:
   python scripts/calibrate_ladder.py --rungs 1 2 --terrains 6 --reps 300 --design 40 --waves 2
   python scripts/calibrate_ladder.py --rungs 1 2 --truth-check 20     # also test the cutoff rule
   python scripts/calibrate_ladder.py --reference data/reference.csv --rungs 1 2 3
+  python scripts/calibrate_ladder.py --rungs 3 4 --resume-from runs/ladder_rung12/state.json --jobs 4
+      # climb rungs 3 and 4 on top of a saved rung 1-2 run, carrying its pool up
 Outputs go to runs/<timestamp>/ : state.json (best point, ranges and the pool of not-ruled-out
 vectors), stability.json, coverage.json, error_trend.json, recovery.json and truth_check.json
 (synthetic reference only), manifest.json, and the terrain library index. If a rung rules out
@@ -24,7 +26,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from sim.calibrate import (CUTOFF_RULES, MIN_COUNT, NoPlausibleParameters, SyntheticReference,  # noqa: E402
-                           TableReference, coverage_report, error_trend,
+                           TableReference, coverage_report, error_trend, load_state,
                            run_ladder, save_state, stability_report, truth_rejection)
 from sim.descriptors import TerrainLibrary, select_terrains, synthetic_design               # noqa: E402
 from sim.manifest import make_manifest, save_manifest                                          # noqa: E402
@@ -65,6 +67,10 @@ def main():
     ap.add_argument("--min-count", type=int, default=MIN_COUNT,
                     help="leave out a hit rate (or kills per hit) when a run would expect fewer than this "
                          "many hits or misses; 0 uses every output (the old behaviour)")
+    ap.add_argument("--resume-from", default=None,
+                    help="state.json of a lower-rung climb: carry its pool up instead of starting from the "
+                         "defaults (its rungs must be the ones below --rungs, run with the same terrains and seed)")
+    ap.add_argument("--jobs", type=int, default=1, help="worker processes (results do not depend on it)")
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
 
@@ -93,16 +99,22 @@ def main():
     log(f"training terrains {list(train)}, held out {list(hold)}")
 
     # 2. reference
+    start = load_state(a.resume_from) if a.resume_from else None
+    below = sorted({w.rung for w in start.waves}) if start else []
+    if start:
+        log(f"resuming from {a.resume_from}: rungs {below}, pool of {len(start.pool)} vectors")
     if a.reference:
         import pandas as pd
         reference = TableReference(pd.read_csv(a.reference))
         truth = None
     else:
+        # the hidden truth covers every rung in the climb, including those resumed from a saved state
+        all_rungs = below + list(a.rungs)
         P_true = default_params()
-        for r in a.rungs:
+        for r in all_rungs:
             P_true = apply_theta(P_true, FREE[r], TRUE_THETA[r])
         reference = SyntheticReference(P_true, n=max(900, 3 * a.reps), seed=999)
-        truth = {s.name: v for r in a.rungs for s, v in zip(FREE[r], TRUE_THETA[r])}
+        truth = {s.name: v for r in all_rungs for s, v in zip(FREE[r], TRUE_THETA[r])}
         log("synthetic reference with hidden truth: " + json.dumps(truth))
 
     # 3. where the truth is known, check the cutoff rule first
@@ -115,7 +127,7 @@ def main():
                 checks.append(truth_rejection(P_true, r, train, reference, n_reps=a.reps, k=a.truth_check,
                                               seed=a.seed, half=a.half, disc_frac=df, disc_abs=dab,
                                               alpha=a.alpha, log=log, fresh_reference=a.truth_fresh_ref,
-                                              min_count=a.min_count, first=a.truth_first))
+                                              min_count=a.min_count, first=a.truth_first, n_jobs=a.jobs))
         json.dump(checks, open(os.path.join(out, "truth_check.json"), "w"), indent=1)
         if a.truth_only:
             log(f"wrote {out}")
@@ -125,7 +137,8 @@ def main():
     try:
         state = run_ladder(a.rungs, train, reference, specs, n_reps=a.reps, m=a.design, waves=a.waves,
                            seed=a.seed, log=log, half=a.half, rule=a.rule, alpha=a.alpha,
-                           disc_frac=a.disc_frac, disc_abs=a.disc_abs, min_count=a.min_count)
+                           disc_frac=a.disc_frac, disc_abs=a.disc_abs, min_count=a.min_count,
+                           start=start, n_jobs=a.jobs)
     except NoPlausibleParameters as e:
         log(f"STOPPED: {e}")
         json.dump(dict(rung=e.rung, wave=e.wave, n_points=e.n_points, min_stat=e.min_stat,
@@ -136,7 +149,7 @@ def main():
     save_state(state, os.path.join(out, "state.json"))
 
     # 5. diagnostics
-    stab = stability_report(state.waves)
+    stab = stability_report(state.waves[len(start.waves) if start else 0:])
     json.dump(stab, open(os.path.join(out, "stability.json"), "w"), indent=1, default=float)
     if truth:
         log(f"Pool of {len(state.pool)} not-ruled-out vectors vs truth (range, middle 90%, prior):")
@@ -145,7 +158,7 @@ def main():
             col = state.pool[:, j]
             lo, hi = col.min(), col.max()
             q05, q95 = np.quantile(col, [0.05, 0.95])
-            spec = next(s for r in a.rungs for s in FREE[r] if s.name == name)
+            spec = next(s for r in FREE for s in FREE[r] if s.name == name)
             inside = lo <= truth[name] <= hi
             recov.append(dict(name=name, truth=truth[name], lo=float(lo), hi=float(hi), q05=float(q05),
                               q95=float(q95), prior=[spec.lo, spec.hi], inside=bool(inside),
@@ -165,7 +178,8 @@ def main():
             " -> " + ", ".join(f"{t['metric']}~{t['descriptor']}" for t in flagged) if flagged else ""))
     t0 = next(iter(train.values()))
     save_manifest(make_manifest(state.P, a.seed, t0, RUNG_ROSTERS[a.rungs[-1]],
-                                extra=dict(rungs=a.rungs, reps=a.reps, design=a.design, waves=a.waves, rule=a.rule,
+                                extra=dict(rungs=a.rungs, resumed_from=a.resume_from, resumed_rungs=below,
+                                           reps=a.reps, design=a.design, waves=a.waves, rule=a.rule,
                                            alpha=a.alpha, disc_frac=a.disc_frac, disc_abs=a.disc_abs,
                                            terrains=lib.entries())),
                   os.path.join(out, "manifest.json"))
