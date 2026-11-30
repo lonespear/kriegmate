@@ -108,8 +108,9 @@ def main():
         reference = TableReference(pd.read_csv(a.reference))
         truth = None
     else:
-        # the hidden truth covers every rung in the climb, including those resumed from a saved state
-        all_rungs = below + list(a.rungs)
+        # the hidden truth covers every rung up to the top one climbed, including rungs resumed from a
+        # saved state and any skipped below (a rung-4 truth check alone still uses rung 3's truth)
+        all_rungs = list(range(1, max([*below, *a.rungs]) + 1))
         P_true = default_params()
         for r in all_rungs:
             P_true = apply_theta(P_true, FREE[r], TRUE_THETA[r])
