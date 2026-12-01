@@ -1,0 +1,93 @@
+{
+ "created": "2026-12-01T03:34:47+00:00",
+ "code_version": "git:297d729",
+ "dirty_source": [],
+ "params_hash": "6dc2387fb8f9",
+ "seed": [
+  20261201
+ ],
+ "roster": "company",
+ "roster_blue": [
+  0,
+  0,
+  0,
+  0,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  3,
+  3
+ ],
+ "roster_red": [
+  4,
+  4,
+  4,
+  4,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5
+ ],
+ "terrain": {
+  "source": "Synthetic",
+  "name": "Synthetic valley (offline)",
+  "lat0": 0.0,
+  "lon0": 0.0,
+  "half": 2000.0,
+  "cell": 25.0,
+  "fetched_at": "",
+  "surface_hash": "83ac2425b042",
+  "terrain_hash": "bbf2420bc2c20d6086c71d1c803c097ef25f9b930bf2ddb346cbdf14a7db8190"
+ },
+ "versions": {
+  "python": "3.13.18",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1"
+ },
+ "scenario": {
+  "bearing_deg": 90.0,
+  "start_dist": 1700.0,
+  "sbf_min": 900.0,
+  "sbf_max": 1400.0,
+  "op_min": 1000.0,
+  "op_max": 1500.0,
+  "dismount_dist": 450.0,
+  "red_radius": 300.0,
+  "danger_close": 250.0,
+  "max_minutes": 60.0
+ },
+ "script": "scripts/adaptive_compare.py",
+ "n": 2000,
+ "adapt": {
+  "react_to_contact": true,
+  "counterfire": true,
+  "shift_sbf": true,
+  "flank": true,
+  "break_contact": true,
+  "displace": true,
+  "reorient": true,
+  "react_s": 30.0,
+  "react_radius": 150.0,
+  "react_cover": 0.6,
+  "counterfire_weight": 4.0,
+  "sbf_idle_s": 30.0,
+  "sbf_loss_frac": 0.5,
+  "flank_losses": 2,
+  "flank_supp": 2,
+  "break_loss_frac": 0.4,
+  "assault_m": 200.0,
+  "break_dist_m": 300.0,
+  "displace_supp": 2,
+  "displace_s": 60.0,
+  "blue_drill_s": 10.0,
+  "blue_branch_s": 45.0,
+  "red_drill_s": 15.0,
+  "red_branch_s": 60.0,
+  "latency_sd": 0.5
+ }
+}

@@ -1,0 +1,7 @@
+SBF/Early       win 0.316 -> 0.310  d=-0.005 [-0.023,+0.012]  blue -0.049  red +0.033  (145s)
+SBF/Late        win 0.699 -> 0.765  d=+0.067 [+0.050,+0.083]  blue -0.001  red +0.061  (291s)
+Maneuver/Early  win 0.302 -> 0.323  d=+0.021 [+0.001,+0.040]  blue -0.024  red +0.040  (417s)
+Maneuver/Late   win 0.643 -> 0.787  d=+0.143 [+0.125,+0.162]  blue +0.099  red +0.072  (550s)
+Maneuver - SBF vs Early: off -0.013 [-0.032,+0.005]  adaptive +0.013 [-0.004,+0.029]
+Maneuver - SBF vs Late: off -0.055 [-0.076,-0.034]  adaptive +0.022 [+0.003,+0.041]
+wrote runs/adaptive.json in 576s

@@ -29,6 +29,7 @@ Every quantitative statement below names the script that produces it. Numbers ma
 - [17. References](#17-references)
 - [18. Data attribution and licences](#18-data-attribution-and-licences)
 - [19. Brigade against brigade](#19-brigade-against-brigade)
+- [20. Adaptive plans: branches, sequels and battle drills](#20-adaptive-plans-branches-sequels-and-battle-drills)
 
 ---
 
@@ -992,6 +993,7 @@ All scripts add the repository root to `sys.path`, so run them from anywhere.
 | `scripts/rung_sensitivity.py` | swing each free parameter of a rung across its prior, everything else at the synthetic truth, and report how far each outcome moves in standard errors (8.7) | `--rung 3 --reps 600 --terrain 0 --seed 1 --out runs/ladder_rung34/sensitivity_rung3.json` | printed table + JSON + manifest |
 | `scripts/doe_sobol.py` | design, GP, Sobol for one rung | `--rung 1 --design 60 --reps 600 --out runs/sobol.json` | printed indices + JSON |
 | `scripts/compare_coas.py` | KN selection over the 8 Blue COAs | `--delta 0.03 --alpha 0.05 --n0 100 --plans 3 --red Late --max-n 6000` | printed table |
+| `scripts/adaptive_compare.py` | adaptive plans on and off, Blue-only, Red-only, each drill alone and removed, sensitivity, action–reaction chains, and the COA ranking (20) | `--n 2000 --out runs/adaptive.json [--quick]` | printed table + JSON + manifest |
 
 The brigade and entity scripts are also listed in 19.x. Run times measured on a laptop
 (Python 3.13, `requirements-lock.txt`): `convergence.py --reps 1500` about 2 min;
@@ -1007,7 +1009,7 @@ with other runs). Rung 5's entity fit stops after one wave in about 8 minutes wi
 
 **Committed artifacts.** `runs/headline.json`, `runs/convergence.json`,
 `runs/sobol_rung1.json`, `runs/brigade_table.json`, `runs/ladder_rung12/`, `runs/ladder_rung34/`,
-`runs/rung5/` and the matching manifests are committed, and the README and this document cite them. Every other quoted number is marked
+`runs/rung5/`, `runs/adaptive.json` and the matching manifests are committed, and the README and this document cite them. Every other quoted number is marked
 **not committed** with the command that regenerates it.
 
 ---
@@ -1025,6 +1027,7 @@ with other runs). Rung 5's entity fit stops after one wave in about 8 minutes wi
 | Blue COA A / B | armor (SBF, Maneuver, Unsupported), recon, fires | the two COAs compared, paired by CRN |
 | Scenario | bearing, start distance, SBF ring, OP ring, dismount distance, Red radius, danger close, time limit | `ScenarioConfig` |
 | Red COA | Early / Late, trigger range | Red's fire discipline |
+| | Adaptive plans | off (default) = the calibrated engine; on = both sides react to the fight with the drills in section 20 (`DOCTRINE`) |
 | Run | replications per COA | 200–5000 |
 | | Red plans sampled | 1 = best-scored defense; 2–5 = outer loop over sampled defenses (7.9) |
 | | Time step (s) | 3.75 / 7.5 / 15; 7.5 is the converged default (10) |
@@ -1054,7 +1057,7 @@ and a multi-plan run.
 
 ## 14. Tests
 
-`python -m pytest -q` collects **80 tests**: **80 passed in 4 min 6 s** on 2026-12-01 (Linux,
+`python -m pytest -q` collects **97 tests**: **97 passed in 4 min 18 s** on 2026-12-01 (Linux,
 Python 3.13, `requirements-lock.txt`). The headless Streamlit app tests dominate the wall-clock
 time. Not yet rerun on Windows.
 
@@ -1065,7 +1068,8 @@ time. Not yet rerun on Windows.
 | `tests/test_sim.py` | the same synthetic ground at every cell size, LOS samples every half cell and keeps a fixed standoff on fine grids, LOS blocking, hit probability vs brute force, Gumbel-max vs logit probabilities, OSM rasterization on synthetic Overpass JSON, terrain save/load, synthetic descriptor targets, scenario tables, every rung roster builds and runs, stochastic vs deterministic placement, engine determinism and bounds, substream CRN under a mechanic switch, tick rescaling, result concatenation, harmless Red never kills, duel monotone in Red lethality (a regression vignette) |
 | `tests/test_stats.py` | Wilson coverage, Kaplan–Meier and Aalen–Johansen against exponential truths, KN selects the best of four Gaussian systems, shrinkage behaviour, sup-t wider than pointwise, sequential stopping, CRN diagnostic, ratio interval coverage |
 | `tests/test_calibration.py` | descriptors track terrain, design and train/holdout split, terrain library caching, ParamSpec round trip and apply, vignette metrics, history matching keeps a synthetic truth and shrinks, GP + Sobol recover a known additive function, the cutoff rules' false-rejection rates (old rule ≈18% at 72 outputs, new rules ≤5%, Bonferroni also with duplicated outputs), an impossible reference stops the climb and names the output, the lower-rung pool is carried up rather than a point, vignettes accept sequence seeds, the truth check can draw a fresh reference each time, the minimum-count screen drops hit rates with too few hits or misses and only those, scoring points in parallel gives the same numbers as in series, the ladder resumes from a saved state and carries its pool up, rung 5's implausibility and pool summary, and rung 5 stops and names the case it misses when no pair fits |
-| `tests/test_app.py` | headless app: load, run, sliders, segmented controls, simultaneous-band toggle, play; multi-plan run |
+| `tests/test_adapt.py` | adaptation off reproduces the planned fight bit for bit (all four COA pairs), alternate routes share the planned prefix, asking for alternates does not move the plan, first-tick draws match (CRN), every drill fires somewhere, Red reorients only after a Blue flank, a displacing team does not fire and ends on its alternate, break contact is a Blue failure that lowers Blue losses, no SBF shift without an SBF, config helpers, result concatenation, every rung roster runs adaptive |
+| `tests/test_app.py` | headless app: load, run, sliders, segmented controls, simultaneous-band toggle, play; multi-plan run; adaptive run with results and playback |
 | `tests/test_brigade.py` | PK derivation ordering, nation catalogs run in the entity engine, force structure with all functional battalions and scaling, brigade engine determinism and force-ratio monotonicity, obstacles depend on engineers, aviation losses bounded, correction loads, coarse OSM rasterizer, every COA and nation pair runs, terrain wrapping, zero-sum LP and bootstrap |
 | `tests/test_app_brigade.py` | headless brigade app: run a pairing, move the playback slider, solve the game |
 | (in `test_brigade.py`) | ideal C2 is the zero-latency limit, doctrine runs and logs decision events, Iran carries two lineages and every brigade an HQ, a slowed profile lengthens observed-to-order latency |
@@ -1081,8 +1085,9 @@ terrain library to check that fixed parameters do not drift (section 15).
 **Modelling**
 
 - Parameters are notional. Nothing here is validated against real engagements.
-- Red is static: it does not displace, counterattack, or call fires. Its only decisions are
-  position (scored, optionally sampled) and fire discipline (Early/Late).
+- Red does not counterattack or call fires. With adaptive plans off (the default) its only
+  decisions are position (scored, optionally sampled) and fire discipline (Early/Late); with
+  them on it can also displace and reorient (section 20).
 - The **entity** engine has no obstacles, breaching, smoke, drones, C2 delays, damage states
   or resupply. The **brigade** engine (section 19) does model obstacle belts, breaching and
   C2 latency; it still has no smoke, drones, damage states, EW, fixed-wing air or
@@ -1542,3 +1547,152 @@ the correct behaviour: a study that can support a claim about C2 needs roughly 4
 Runtime rose to 1.5–3 s per replication with this layer (per-company Python loops for sectors
 and fratricide); vectorizing them is the first performance item.
 
+
+---
+
+## 20. Adaptive plans: branches, sequels and battle drills
+
+### 20.1 What it adds
+
+Without adaptation both sides execute their plan to the end: Blue drives its routes, the SBF
+stays put, Red fights from the positions it was given. With adaptation on, each side fights the
+plan until the fight goes against it, then works through **action, reaction and counteraction**
+(FM 5-0 wargaming; FM 3-0 branches and sequels; ATP 3-21.8 battle drills). A trigger fires on
+something the owning leader can see; an order follows after a decision latency; the unit executes
+a branch; the other side can see that and answer it.
+
+`sim/adapt.py` holds the configuration (`AdaptConfig`, with `DOCTRINE` = every drill on and
+`NONE` = every drill off); the mechanics are in `sim/engine.py` under `if ad:`; the alternate
+routes and positions are built by `Scenario.alt_tables` / `Scenario.adaptive_tables`.
+
+**Adaptation is a switch.** `simulate(..., adapt=None)` is the default and is the calibrated
+engine. `simulate(adaptive_tables(armor), ..., adapt=NONE)` is bit-identical to it for all four
+COA pairs (`test_adaptation_off_reproduces_the_planned_fight`). No calibrated parameter is
+touched; the drills add their own notional values on top.
+
+### 20.2 The drills
+
+**Every threshold and latency below is notional.** They are chosen to be plausible on the
+company-team time scale (fights here are decided in about five minutes) and are not fitted to
+anything.
+
+| Side | Drill | Trigger | Action | Notional values |
+|---|---|---|---|---|
+| Blue | react to contact (ATP 3-21.8 battle drill) | a Blue element is suppressed or killed | every Blue fighting element within the radius halts and takes cover, then resumes | radius 150 m, 30 s down, exposure ×0.6; immediate |
+| Blue | counterfire (report, call for fire) | a Red team fires and Blue has it in the shared picture | the next fire mission prefers that shooter | weight ×4; immediate |
+| Blue | shift SBF (branch) | the SBF tanks have had no target for 30 s while Red is engaging, or half the SBF tanks are lost | surviving SBF tanks move to the alternate SBF position | latency 45 s (company commander) |
+| Blue | flank (branch) | before the decision point, 2 fighting units lost or 2 infantry carriers suppressed at once | carriers not yet at the decision point take the flank approach and dismount off the objective's flank | latency 45 s |
+| Blue | break contact (battle drill / branch) | 40% of Blue fighting units lost and no infantry within 200 m of the objective | every Blue fighting element withdraws along its route; the attack ends (scored as a Blue failure, `cause` 1, `broke_contact` 1) once each has pulled back 300 m or reached its start | latency 45 s |
+| Red | displace (drill) | an AT team has been suppressed twice | it leaves its position (cannot fire, exposed and moving) for 60 s, then fights from its alternate; Blue loses its track | latency 15 s (team leader) |
+| Red | reorient (counteraction) | Red sees Blue infantry on the flank approach past the decision point | Red infantry teams displace to supplementary positions covering that flank | latency 60 s (platoon leader) |
+
+Latencies are lognormal per decision with the stated mean and log-sd 0.5, drawn from two new
+substreams, `adapt_b` and `adapt_r`, appended to `engine.STREAMS` so every existing stream keeps
+its draws (section 11). Red's reorientation can only answer a Blue flank; it never comes first
+(`test_red_reorients_only_in_answer_to_a_blue_flank`).
+
+The two chains the drills form:
+
+- **SBF suppresses an AT team** (action) → **the team displaces** (reaction) → **the SBF loses its
+  targets and shifts** (counteraction).
+- **The assault stalls** (action) → **the infantry flank** (branch) → **Red reorients to the
+  flank** (reaction) → **Blue breaks contact** if that fails (sequel).
+
+Not built: committing a reserve (the company-team roster has none) and a phase-line timing
+trigger (in this scenario the SBF is set about a minute before the infantry dismount, so timing
+never binds). The brigade engine (section 19) is unchanged; its C2 layer (19.9) is separate.
+
+### 20.3 Alternate routes and positions (`Scenario.alt_tables`)
+
+Built with their own random generator (`[seed, 7]`), so asking for them never moves the plan
+(`test_asking_for_alternates_does_not_move_the_plan`).
+
+- **Flank node.** A vehicle-reachable point 450 m to one side of the attack axis, on the side the
+  Red primary positions see least.
+- **Blue variant 1.** Infantry carriers: the planned route up to a decision point 900 m from the
+  objective, then mounted to the flank node and on foot to the objective. SBF tanks: the planned
+  route to the SBF, then on to the alternate SBF (at least 150 m from the planned one, within 60°
+  of the axis, scored against both primary and alternate Red positions). Other units keep their
+  planned route. Variant 1 copies variant 0's cells and line-of-sight values up to the branch
+  point, so a unit that switches mid-route is exactly where it was.
+- **Red position W = 1.** AT teams: an alternate position scored like the primary (frontal),
+  excluding the primaries. Infantry teams: a supplementary position scored toward the flank.
+
+Tables gain a variant axis: `xy (V, NB, K, 2)`, `visR (V, NB, K, NR, W)` and so on; the engine
+gathers with each replication's current variant per unit.
+
+### 20.4 What it shows (`scripts/adaptive_compare.py`, `runs/adaptive.json`)
+
+n = 2000 per arm, seed 20261201, recon and fires on, demo ground, best-scored plan; every arm is
+a common-random-number pair with the adaptation-off arm. Committed:
+[`runs/adaptive.json`](../runs/adaptive.json), [`runs/adaptive_manifest.json`](../runs/adaptive_manifest.json)
+(git 297d729, clean source). About 10 minutes on a four-core cloud machine.
+
+**Headline: P(Blue win), off → both sides adapting, paired difference [95%].**
+
+| Blue vs Red | off | both adapt | difference | Blue only | Red only | Blue losses off → on | broke contact |
+|---|---|---|---|---|---|---|---|
+| SBF vs Early | 0.316 | 0.310 | −0.005 [−0.023, +0.012] | −0.049 | +0.033 | 4.76 → 4.22 | 26% |
+| SBF vs Late | 0.699 | 0.765 | +0.067 [+0.050, +0.083] | −0.001 | +0.061 | 3.07 → 2.60 | 6% |
+| Maneuver vs Early | 0.302 | 0.323 | +0.021 [+0.001, +0.040] | −0.024 | +0.040 | 4.81 → 4.12 | 29% |
+| Maneuver vs Late | 0.643 | 0.787 | +0.143 [+0.125, +0.162] | +0.099 | +0.072 | 3.41 → 2.70 | 5% |
+
+**It changes the COA ranking against a Late defense.** Maneuver − SBF is −0.055 [−0.076, −0.034]
+off (SBF ahead, as in the README's worked result) and +0.022 [+0.003, +0.041] with both sides
+adapting (Maneuver ahead). Against Early it moves from −0.013 to +0.013, neither interval
+excluding zero. So the worked result holds for a fight where nobody adapts, and not for one where
+both do, under these notional drills.
+
+**Which drills matter** (each drill alone, difference in P(win) from off):
+
+| Drill alone | SBF/Early | SBF/Late | Man./Early | Man./Late |
+|---|---|---|---|---|
+| react to contact | +0.083 | +0.053 | +0.109 | +0.141 |
+| counterfire | +0.007 | +0.004 | +0.009 | −0.002 |
+| shift SBF | −0.032 | −0.020 | — | — |
+| flank | −0.004 | +0.002 | −0.009 | −0.001 |
+| break contact | −0.073 | −0.035 | −0.054 | −0.013 |
+| displace (Red) | +0.033 | +0.061 | +0.040 | +0.072 |
+| reorient (Red) | 0 | 0 | 0 | 0 |
+
+Read honestly:
+
+- **React to contact is most of Blue's gain.** Halting in cover after contact cuts Blue's
+  exposure when it is most likely to be seen; it is the largest single effect everywhere.
+- **Break contact trades wins for survivors.** It ends fights Blue might still have won, so it
+  lowers P(win) (by 0.04–0.12 relative to the full set without it) and lowers Blue losses. That is
+  its purpose; whether the trade is right is a commander's call, not the model's. It is also why
+  Blue adapting alone lowers P(win) against Early. At a 60% loss threshold the full set's gain
+  rises to +0.10 to +0.18.
+- **Red's displacement helps Blue.** With these values an AT team gives up 60 s of fire and
+  moves exposed to save itself, and that costs Red more than it buys. (Displacement alone was
+  run only at 60 s; the 30 s and 120 s rows below vary it inside the full set.) A Red that displaces is a more realistic Red, and the model says that
+  realism here favours the attacker; the values are notional, so treat that as a finding about
+  the trade, not about any real defense.
+- **Shifting the SBF slightly hurts Blue**: the tanks stop shooting while they move, and the
+  alternate is not much better ground. Flank and counterfire are near zero on their own.
+- **Reorient alone is exactly zero** because it only answers a flank; with the flank on, Red
+  reorients in 18–25% of the fights Blue flanks, and never without one.
+- Sensitivity of the full set (latencies ×0.5 and ×2, displacement 30 and 120 s): against Late
+  the gain stays within 0.02 of the headline (+0.050 to +0.084 for SBF, +0.130 to +0.155 for
+  Maneuver); against Early it moves around zero (−0.024 to +0.058), so the Early results are not
+  robust to the notional latencies. All sensitivity rows are in the JSON.
+
+**Chains.** Against Early, Blue flanks in 71–72% of fights and Red reorients in 20–24% of those;
+against Late, 25–28% and 18–25%. Of the SBF shifts, 29% (Early) and 58% (Late) come after a Red
+displacement, the action–reaction–counteraction chain above. Fights where Red reoriented were
+won by Blue more often than flanks overall (0.49–0.69 against 0.27–0.63), partly because Red only
+reorients once the flank has got far enough to be seen.
+
+### 20.5 Limits
+
+- Every drill value is notional, and the effects above are statements about these values on one
+  plan, one ground and one scenario. The section 10.1 caveat applies: rankings here depend on the
+  plan.
+- Triggers use what the owning leader could plausibly see, but there is no explicit reporting
+  delay beyond the decision latency, and no friction in how a branch is executed.
+- Each branch is one fixed alternative (one flank, one alternate SBF, one alternate position per
+  Red team). Leaders do not choose among several.
+- No reserve, counterattack, or Red indirect fire; no smoke to cover a displacement or a
+  withdrawal.
+- The calibration ladder (section 8) was climbed with adaptation off; nothing here is calibrated.

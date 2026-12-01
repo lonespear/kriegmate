@@ -56,3 +56,21 @@ def test_app_multi_plan_run():
     run_btn.click().run()
     assert not at.exception, at.exception
     assert at.session_state.runs["res"]["A"].n_plans == 2
+
+
+def test_app_adaptive_run():
+    at = AppTest.from_file(APP, default_timeout=300)
+    at.run()
+    at.toggle(key="adaptive").set_value(True).run()
+    reps = [s for s in at.sidebar.select_slider if s.label == "Replications per COA"][0]
+    reps.set_value(200).run()
+    run_btn = [b for b in at.sidebar.button if b.label == "Run both COAs"][0]
+    run_btn.click().run()
+    assert not at.exception, at.exception
+    assert at.session_state.runs["res"]["A"].adapt_counts is not None
+    assert at.session_state.runs["manifest"]["adapt"]["displace"] is True
+    at.segmented_control(key="view").set_value("Results").run()
+    assert not at.exception, at.exception
+    at.segmented_control(key="view").set_value("Playback").run()
+    at.slider(key="tick").set_value(20).run()
+    assert not at.exception, at.exception
