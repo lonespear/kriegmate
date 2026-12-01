@@ -13,6 +13,7 @@ import streamlit as st
 from PIL import Image
 
 from sim import stats
+from sim.adapt import DOCTRINE, DRILLS
 from sim.engine import TICK_DEFAULT, concat_results, simulate
 from sim.manifest import make_manifest
 from sim.scenario import Scenario, ScenarioConfig
@@ -165,6 +166,11 @@ with st.sidebar:
     st.subheader("Red")
     red_coa = st.radio("Fire discipline", list(RED_COA), format_func=RED_COA.get)
     trigger = st.slider("Trigger range (m)", 150, 2000, 600, 50, disabled=red_coa == "Early")
+    adaptive = st.toggle("Adaptive plans", False, key="adaptive",
+                         help="Both sides fight the plan, then take doctrinal branches and battle drills when "
+                              "it goes wrong: react to contact, counterfire, shift SBF, flank, break contact "
+                              "(Blue); displace and reorient to the flank (Red). Thresholds and latencies are "
+                              "notional. Off is the calibrated engine.")
 
     detail = st.radio("Map detail", list(DETAIL), format_func=DETAIL.get, key="detail",
                       help="Roll shooters up into their sections or platoons. One symbol then "
@@ -205,19 +211,21 @@ else:
     except Exception as ex:
         scen_error = str(ex)
 
-run_key = (scen_key, coa_a, coa_b, red_coa, trigger, n_reps, n_log, seed, tick_s)
+run_key = (scen_key, coa_a, coa_b, red_coa, trigger, n_reps, n_log, seed, tick_s, adaptive)
 if run_clicked and scen is not None:
     with st.spinner("Running both courses of action…"):
         res = {}
         per = max(20, n_reps // n_plans)
         for tag, (a, r, f) in (("A", coa_a), ("B", coa_b)):
-            parts = [simulate(pl.tables(a), a, r, f, red_coa, per, seed=[seed, p], red_trigger=float(trigger),
-                              n_log=n_log if p == 0 else 0, tick_s=float(tick_s))
+            parts = [simulate(pl.adaptive_tables(a) if adaptive else pl.tables(a), a, r, f, red_coa, per,
+                              seed=[seed, p], red_trigger=float(trigger), n_log=n_log if p == 0 else 0,
+                              tick_s=float(tick_s), adapt=DOCTRINE if adaptive else None)
                      for p, pl in enumerate(plans)]
             res[tag] = concat_results(parts)
     manifest = make_manifest(default_params(), seed, t, COMPANY, cfg,
                              extra=dict(coa_a=coa_a, coa_b=coa_b, red_coa=red_coa, red_trigger=trigger,
-                                        replications=per * n_plans, red_plans=n_plans, tick_s=tick_s))
+                                        replications=per * n_plans, red_plans=n_plans, tick_s=tick_s,
+                                        adapt=DOCTRINE.as_dict() if adaptive else None))
     st.session_state.runs = dict(res=res, coas={"A": coa_a, "B": coa_b}, key=run_key,
                                  red=red_coa, n=per * n_plans, manifest=manifest)
     st.session_state.pop("tick", None)
@@ -550,6 +558,19 @@ if view == "Results":
     st.caption(("Shaded bands are simultaneous 95% sup-t bands on the mean curve." if simultaneous else
                 "Shaded bands are pointwise 95% intervals on the mean.")
                + " Decided replications hold their final strength.")
+    if A.adapt_counts is not None:
+        st.subheader("Adaptation")
+        names = {"react_to_contact": "Blue reacts to contact", "counterfire": "Blue fires on an identified shooter",
+                 "shift_sbf": "Blue shifts the SBF", "flank": "Blue flanks the assault",
+                 "break_contact": "Blue breaks contact", "displace": "Red AT team displaces",
+                 "reorient": "Red reorients to the flank"}
+        arows = [(names[d], f"{(A.adapt_counts[d] > 0).mean():.1%}", f"{(B.adapt_counts[d] > 0).mean():.1%}")
+                 for d in DRILLS]
+        st.dataframe(pd.DataFrame(arows, columns=["Branch or drill", "COA A", "COA B"]), hide_index=True,
+                     width="stretch")
+        st.caption("Share of fights in which each branch or drill was executed. A fight that ends in Blue "
+                   "breaking contact is scored as a Blue failure. Thresholds and latencies are notional "
+                   "(sim/adapt.py).")
     with st.expander("Run manifest"):
         st.json(runs.get("manifest", {}))
 
@@ -683,6 +704,9 @@ if view == "Playback":
         present = f["alive_b"][0, i]
         alive_b, supp_b, mounted = f["alive_b"][tt, i], f["supp_b"][tt, i], f["mounted"][tt, i]
         alive_r, supp_r, seen = f["alive_r"][tt, i], f["supp_r"][tt, i], f["red_seen"][tt, i]
+        rxy = scen.rpos
+        if "red_var" in f:                                   # adaptive run: Red may have displaced
+            rxy = np.where(f["red_var"][tt, i][:, None] == 1, scen._alternates()["red"]["rpos"], scen.rpos)
         blue = []
         for u in np.flatnonzero(present):
             kind = "IFV with infantry" if mounted[u] else TYPE_NAMES[BTYPE[u]]
@@ -693,7 +717,7 @@ if view == "Playback":
         red = []
         for j in range(NR):
             status = "destroyed" if not alive_r[j] else ("suppressed" if supp_r[j] else "fighting")
-            red.append({"idx": j, "xy": scen.rpos[j], "btype": RTYPE[j], "hostile": True,
+            red.append({"idx": j, "xy": rxy[j], "btype": RTYPE[j], "hostile": True,
                         "dead": not alive_r[j], "unseen": not seen[j], "supp": bool(supp_r[j]),
                         "label": R_LABELS[j],
                         "tip": f"{R_LABELS[j]}: {TYPE_NAMES[RTYPE[j]]}, {status}"
@@ -708,11 +732,11 @@ if view == "Playback":
                 continue
             _, _, side, sh, tg, hit, kill, p, ph = ev
             if side == "F":
-                impacts.append({"pos": to_lonlat(red_at.get(tg, scen.rpos[tg])).tolist(),
+                impacts.append({"pos": to_lonlat(red_at.get(tg, rxy[tg])).tolist(),
                                 "tip": f"Fire mission on {R_LABELS[tg]}{', destroyed' if kill else ''}"})
                 continue
-            a_xy, b_xy = ((blue_at.get(sh, xy[sh]), red_at.get(tg, scen.rpos[tg])) if side == "B"
-                          else (red_at.get(sh, scen.rpos[sh]), blue_at.get(tg, xy[tg])))
+            a_xy, b_xy = ((blue_at.get(sh, xy[sh]), red_at.get(tg, rxy[tg])) if side == "B"
+                          else (red_at.get(sh, rxy[sh]), blue_at.get(tg, xy[tg])))
             col = (FRIEND if side == "B" else HOSTILE) + ([255] if kill else [150])
             shots.append({"from": to_lonlat(a_xy).tolist(), "to": to_lonlat(b_xy).tolist(),
                           "color": col, "w": 4 if kill else (2 if hit else 1),

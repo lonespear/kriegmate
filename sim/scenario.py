@@ -77,6 +77,13 @@ def _greedy(scores, xy, k, spacing, exclude=(), rng=None, temperature=0.0):
     return chosen
 
 
+# Adaptive plans (notional): where the company commander decides whether to keep the planned
+# assault or switch the mounted infantry to the flank, and how far off the objective's flank the
+# alternate dismount point lies.
+FLANK_DECISION_M = 900.0
+FLANK_OFFSET_M = 450.0
+
+
 class Scenario:
     """Places both forces on the ground, routes Blue, and precomputes LOS along every route.
 
@@ -296,6 +303,228 @@ class Scenario:
                    visR=pad("visR"), visB=pad("visB"), dist=pad("dist"),
                    rpos=self.rpos, r_conceal=self.r_conceal, cfg=self.cfg, roster=self.R)
         self._tables[armor] = tab
+        return tab
+
+    def adaptive_tables(self, armor):
+        """The planned tables plus the alternates (key "alt") that the adaptive engine needs."""
+        tab = dict(self.tables(armor))
+        tab["alt"] = self.alt_tables(armor)
+        return tab
+
+    # ---------------------------------------------------------------- alternates (adaptive plans)
+    def _alternates(self):
+        """Positions the adaptive plans can switch to, computed once and only when asked for.
+
+        - flank_node: the assault's alternate approach, a covered point off the objective's flank
+          (FM 3-0 envelopment at company level; ATP 3-21.8 assault from an unexpected direction).
+        - red_alt: each Red AT team's alternate fighting position and each Red infantry team's
+          supplementary position oriented on that flank (ATP 3-21.8 defense: primary, alternate
+          and supplementary positions).
+        - alt_sbf: an alternate support-by-fire position per tank, at least 150 m from the planned
+          one, scored against both the primary and the alternate Red positions.
+
+        A separate random stream is used, so asking for alternates never moves the primary plan.
+        """
+        if getattr(self, "_alt", None) is not None:
+            return self._alt
+        t, cfg = self.t, self.cfg
+        rng = np.random.default_rng([int(self.seed), 7])
+
+        def sample(mask, k):
+            idx = np.flatnonzero(mask)
+            return rng.choice(idx, k, replace=False) if len(idx) > k else idx
+
+        r = np.hypot(self.cx, self.cy)
+        cls = t.cls.ravel()
+        building = cls == BUILDING
+        conceal = CONCEAL[cls]
+        perp = np.array([self.dir[1], -self.dir[0]])
+
+        # the flank: a mounted approach to a dismount point off the objective's flank, on the side
+        # Red's primary positions see least of
+        best = None
+        for sign in (1.0, -1.0):
+            node = self._snap(*(sign * FLANK_OFFSET_M * perp), self.vcost, reach=self.dv)
+            p = self._xy(node)
+            vis = los_fraction(t, self.rpos, self.r_eye, np.repeat(p[None], self.R.nr, 0),
+                               np.tile(VEHICLE_HEIGHTS, (self.R.nr, 1))).mean()
+            if best is None or vis < best[0]:
+                best = (vis, node, sign)
+        _, self.flank_node, self.flank_sign = best
+        flank_xy = self._xy(self.flank_node)
+        dec = np.array([FLANK_DECISION_M * self.dir])
+        flank_pts = np.r_[dec + (flank_xy - dec) * np.linspace(0.25, 1.0, 4)[:, None],
+                          flank_xy * np.linspace(0.6, 0.2, 3)[:, None]]
+
+        def score_red(cands, pts, heights):
+            Pn, Q = len(cands), len(pts)
+            obs = np.repeat(np.c_[self.cx[cands], self.cy[cands]], Q, 0)
+            eye = np.repeat(EYE_RED + BUILDING_FLOOR * building[cands], Q)
+            return los_fraction(t, obs, eye, np.tile(pts, (Pn, 1)), heights).reshape(Pn, Q).mean(1)
+
+        # Red AT alternates: same frontal job, a different spot
+        n_at = int((self.R.rtype == R_AT).sum())
+        prim = [self._xy(nd) for nd in self.red_nodes]
+        alt = list(self.red_nodes)
+        if n_at:
+            at_c = sample((r <= cfg.red_radius) & (cls != WATER), 250)
+            front = np.array([d * np.array([np.sin(np.radians(cfg.bearing_deg + a)),
+                                            np.cos(np.radians(cfg.bearing_deg + a))])
+                              for d in np.linspace(600, cfg.start_dist, 8) for a in [-25, -12, 0, 12, 25]])
+            s_at = score_red(at_c, front, VEHICLE_HEIGHTS) + 0.4 * (1 - conceal[at_c])
+            picks = _greedy(s_at, np.c_[self.cx[at_c], self.cy[at_c]], n_at, 60, exclude=prim)
+            for q, k in enumerate(picks):
+                alt[q] = at_c[k]
+        # Red infantry supplementary positions: oriented on the flank approach
+        n_inf = self.R.nr - n_at
+        if n_inf:
+            inf_c = sample((r <= min(cfg.red_radius, 180)) & (cls != WATER), 250)
+            s_inf = score_red(inf_c, flank_pts, DISMOUNT_HEIGHTS) + 0.6 * (1 - conceal[inf_c])
+            ex = prim + [self._xy(a) for a in alt[:n_at]]
+            picks = _greedy(s_inf, np.c_[self.cx[inf_c], self.cy[inf_c]], n_inf, 40, exclude=ex)
+            for q, k in enumerate(picks):
+                alt[n_at + q] = inf_c[k]
+        alt = np.array(alt)
+        rb = building[alt]
+        red_alt = dict(nodes=alt, rpos=np.c_[self.cx[alt], self.cy[alt]], conceal=conceal[alt],
+                       eye=EYE_RED + BUILDING_FLOOR * rb, heights=RED_HEIGHTS[None, :] + BUILDING_FLOOR * rb[:, None])
+
+        # alternate SBF positions, >= 150 m from every planned one
+        alt_sbf = []
+        n_sbf = len(self.sbf_nodes)
+        if n_sbf:
+            ang = _ang_diff(_bearing(self.cx, self.cy), cfg.bearing_deg)
+            planned = np.array([self._xy(nd) for nd in self.sbf_nodes])
+            far = np.min(np.hypot(self.cx[:, None] - planned[None, :, 0], self.cy[:, None] - planned[None, :, 1]), 1) >= 150.0
+            mask = (r >= cfg.sbf_min) & (r <= cfg.sbf_max) & (ang <= 60) & np.isfinite(self.dv) & far
+            cands = sample(mask, 300)
+            if len(cands) >= n_sbf:
+                tgts = np.r_[self.rpos, red_alt["rpos"]]
+                hts = np.r_[self.r_heights, red_alt["heights"]]
+                Pn, Q = len(cands), len(tgts)
+                obs = np.repeat(np.c_[self.cx[cands], self.cy[cands]], Q, 0)
+                vis = los_fraction(t, obs, EYE_VEHICLE, np.tile(tgts, (Pn, 1)), np.tile(hts, (Pn, 1))).reshape(Pn, Q).mean(1)
+                sc = vis + 0.2 * (1 - conceal[cands])
+                alt_sbf = [cands[i] for i in _greedy(sc, np.c_[self.cx[cands], self.cy[cands]], n_sbf, 60)]
+        self._alt = dict(flank_node=self.flank_node, flank_sign=self.flank_sign, red=red_alt, sbf=alt_sbf)
+        return self._alt
+
+    def _alt_route(self, u, armor):
+        """(cells, dismount index, branch arc length) for unit u's alternate route. The alternate
+        shares the planned route's cells up to the branch point, so a unit can switch while it is
+        still on the shared part without jumping."""
+        A = self._alternates()
+        R = self.R
+        cells0, dis0 = self._route(u, armor)
+        rec0 = self._unit(u, armor)
+        if R.is_tank[u] and armor == "SBF" and A["sbf"]:
+            dst = A["sbf"][int(R.is_tank[:u].sum()) % len(A["sbf"])]
+            _, pred = dijkstra(self.Gv, indices=dst, return_predecessors=True)
+            ext = self._path(cells0[-1], pred, dst)
+            return cells0 + ext[1:], dis0, float(rec0["cum"][-1])
+        if R.is_inf[u]:
+            # branch at the first mounted cell within FLANK_DECISION_M of the objective; the
+            # carriers take the infantry to the flank dismount point, and the assault goes in on foot
+            veh = cells0[:dis0]
+            b = next((k for k, c in enumerate(veh) if np.hypot(self.cx[c], self.cy[c]) <= FLANK_DECISION_M), 0)
+            _, pred = dijkstra(self.Gv, indices=A["flank_node"], return_predecessors=True)
+            to_flank = self._path(veh[b], pred, A["flank_node"])
+            to_obj = self._path(A["flank_node"], self.pi, self.obj_i)
+            cells = veh[:b + 1] + to_flank[1:]
+            return cells + to_obj[1:], len(cells), float(rec0["cum"][b])
+        return cells0, dis0, float(rec0["cum"][-1])
+
+    def _los_rec(self, cells, dis_k, red):
+        """visR, visB, dist from route cells to one set of Red positions."""
+        t, NR = self.t, self.R.nr
+        K = len(cells)
+        xy = np.c_[self.cx[cells], self.cy[cells]]
+        vehicle = np.ones(K, bool) if dis_k is None else (np.arange(K) < dis_k)
+        obs = np.repeat(xy, NR, 0)
+        tgt = np.tile(red["rpos"], (K, 1))
+        eye = np.repeat(np.where(vehicle, EYE_VEHICLE, EYE_DISMOUNT), NR)
+        visR = los_fraction(t, obs, eye, tgt, np.tile(red["heights"], (K, 1))).reshape(K, NR)
+        hts = np.where(vehicle[:, None], VEHICLE_HEIGHTS, DISMOUNT_HEIGHTS)
+        visB = los_fraction(t, tgt, np.tile(red["eye"], K), obs, np.repeat(hts, NR, 0)).reshape(K, NR)
+        dist = np.hypot(obs[:, 0] - tgt[:, 0], obs[:, 1] - tgt[:, 1]).reshape(K, NR)
+        return visR, visB, dist
+
+    def alt_tables(self, armor):
+        """Route tables with a route-variant axis V (0 planned, 1 alternate) and a Red-position
+        axis W (0 primary, 1 alternate/supplementary), for the adaptive engine.
+
+        Shapes: xy (V, NB, K, 2); cum, vehicle, speed_fac, conceal (V, NB, K); length (V, NB);
+        visR, visB, dist (V, NB, K, NR, W); branch_s (NB,); rpos (W, NR, 2); r_conceal (W, NR).
+        Variant 0 against the primary Red positions is the planned table, value for value, so an
+        adaptive run in which nothing triggers reproduces the planned run exactly.
+        """
+        key = ("alt", armor)
+        if key in self._tables:
+            return self._tables[key]
+        A = self._alternates()
+        t, NB, NR = self.t, self.R.nb, self.R.nr
+        red0 = dict(rpos=self.rpos, eye=self.r_eye, heights=self.r_heights)
+        red1 = A["red"]
+        cls = t.cls.ravel()
+        recs = [[None] * NB, [None] * NB]
+        branch = np.zeros(NB)
+        for u in range(NB):
+            r0 = self._unit(u, armor)
+            cells0, dis0 = self._route(u, armor)
+            v1, vb1, w1 = self._los_rec(cells0, dis0, red1)
+            recs[0][u] = dict(xy=r0["xy"], cum=r0["cum"], vehicle=r0["vehicle"], speed=r0["speed"],
+                              conceal=r0["conceal"], visR=np.stack([r0["visR"], v1], -1),
+                              visB=np.stack([r0["visB"], vb1], -1), dist=np.stack([r0["dist"], w1], -1),
+                              K=r0["K"])
+            cells, dis_k, b = self._alt_route(u, armor)
+            branch[u] = b
+            if len(cells) == len(cells0):
+                recs[1][u] = recs[0][u]
+                continue
+            K = len(cells)
+            xy = np.c_[self.cx[cells], self.cy[cells]]
+            cum = np.cumsum(np.r_[0.0, np.hypot(*np.diff(xy, axis=0).T)])
+            vehicle = np.ones(K, bool) if dis_k is None else (np.arange(K) < dis_k)
+            c = cls[cells]
+            speed = np.where(vehicle, VEH_SPEED[c], INF_SPEED[c])
+            a0, b0, d0 = self._los_rec(cells, dis_k, red0)
+            a1, b1, d1 = self._los_rec(cells, dis_k, red1)
+            visR, visB, dist = np.stack([a0, a1], -1), np.stack([b0, b1], -1), np.stack([d0, d1], -1)
+            m = int(np.searchsorted(cum, b, side="right"))     # cells on the shared prefix
+            pre = recs[0][u]
+            for arr, src in ((visR, pre["visR"]), (visB, pre["visB"]), (dist, pre["dist"])):
+                arr[:m] = src[:m]                              # identical values while still on the shared part
+            cum[:m] = pre["cum"][:m]
+            recs[1][u] = dict(xy=xy, cum=cum, vehicle=vehicle, speed=speed, conceal=CONCEAL[c],
+                              visR=visR, visB=visB, dist=dist, K=K)
+        K = max(r["K"] for v in recs for r in v)
+
+        def pad(v, key):
+            out = []
+            for r in recs[v]:
+                a = r[key]
+                reps = K - len(a)
+                if reps:
+                    a = np.concatenate([a, np.repeat(a[-1:], reps, 0)])
+                out.append(a)
+            return np.stack(out)
+
+        tab = {}
+        for key2 in ("xy", "vehicle", "speed", "conceal", "visR", "visB", "dist"):
+            tab[key2] = np.stack([pad(0, key2), pad(1, key2)])
+        cum = np.stack([pad(0, "cum"), pad(1, "cum")])
+        for v in range(2):
+            for u, r in enumerate(recs[v]):
+                cum[v, u, r["K"]:] = r["cum"][-1] + 1e-3 * np.arange(1, K - r["K"] + 1)
+        tab["cum"] = cum
+        tab["speed_fac"] = tab.pop("speed")
+        tab["length"] = np.array([[r["cum"][-1] for r in recs[v]] for v in range(2)])
+        tab["branch_s"] = branch
+        tab["rpos"] = np.stack([self.rpos, red1["rpos"]])
+        tab["r_conceal"] = np.stack([self.r_conceal, red1["conceal"]])
+        tab["flank_xy"] = self._xy(A["flank_node"])
+        tab["alt_sbf_xy"] = np.array([self._xy(nd) for nd in A["sbf"]]).reshape(-1, 2)
+        self._tables[key] = tab
         return tab
 
     def routes_xy(self, armor):

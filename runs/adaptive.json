@@ -1,0 +1,2927 @@
+{
+ "n": 2000,
+ "seed": [
+  20261201
+ ],
+ "recon": true,
+ "fires": true,
+ "notional": {
+  "react_to_contact": true,
+  "counterfire": true,
+  "shift_sbf": true,
+  "flank": true,
+  "break_contact": true,
+  "displace": true,
+  "reorient": true,
+  "react_s": 30.0,
+  "react_radius": 150.0,
+  "react_cover": 0.6,
+  "counterfire_weight": 4.0,
+  "sbf_idle_s": 30.0,
+  "sbf_loss_frac": 0.5,
+  "flank_losses": 2,
+  "flank_supp": 2,
+  "break_loss_frac": 0.4,
+  "assault_m": 200.0,
+  "break_dist_m": 300.0,
+  "displace_supp": 2,
+  "displace_s": 60.0,
+  "blue_drill_s": 10.0,
+  "blue_branch_s": 45.0,
+  "red_drill_s": 15.0,
+  "red_branch_s": 60.0,
+  "latency_sd": 0.5
+ },
+ "coas": {
+  "SBF/Early": {
+   "off": {
+    "win": 0.3155,
+    "blue_losses": 4.7555,
+    "red_losses": 3.359,
+    "minutes": 4.178,
+    "broke_contact": 0.0,
+    "share_of_fights": {
+     "react_to_contact": 0.0,
+     "counterfire": 0.0,
+     "shift_sbf": 0.0,
+     "flank": 0.0,
+     "break_contact": 0.0,
+     "displace": 0.0,
+     "reorient": 0.0
+    }
+   },
+   "both": {
+    "win": 0.31,
+    "blue_losses": 4.211,
+    "red_losses": 3.296,
+    "minutes": 4.29725,
+    "broke_contact": 0.258,
+    "share_of_fights": {
+     "react_to_contact": 0.9925,
+     "counterfire": 0.501,
+     "shift_sbf": 0.4055,
+     "flank": 0.712,
+     "break_contact": 0.361,
+     "displace": 0.4475,
+     "reorient": 0.169
+    },
+    "d_win": [
+     -0.0055,
+     -0.023278074020978104,
+     0.012278074020978103
+    ],
+    "d_blue_losses": [
+     -0.5445,
+     -0.5901204833387564,
+     -0.4988795166612435
+    ],
+    "d_red_losses": [
+     -0.063,
+     -0.13020142612150207,
+     0.0042014261215020665
+    ]
+   },
+   "blue_only": {
+    "win": 0.2665,
+    "blue_losses": 4.335,
+    "red_losses": 3.1515,
+    "minutes": 4.2781875,
+    "broke_contact": 0.2655,
+    "share_of_fights": {
+     "react_to_contact": 0.993,
+     "counterfire": 0.5195,
+     "shift_sbf": 0.4055,
+     "flank": 0.713,
+     "break_contact": 0.371,
+     "displace": 0.0,
+     "reorient": 0.0
+    },
+    "d_win": [
+     -0.049,
+     -0.0660118967426989,
+     -0.0319881032573011
+    ],
+    "d_blue_losses": [
+     -0.4205,
+     -0.46457055056362134,
+     -0.3764294494363786
+    ],
+    "d_red_losses": [
+     -0.2075,
+     -0.271062926828922,
+     -0.14393707317107796
+    ]
+   },
+   "red_only": {
+    "win": 0.348,
+    "blue_losses": 4.6455,
+    "red_losses": 3.4965,
+    "minutes": 4.2114375,
+    "broke_contact": 0.0,
+    "share_of_fights": {
+     "react_to_contact": 0.0,
+     "counterfire": 0.0,
+     "shift_sbf": 0.0,
+     "flank": 0.0,
+     "break_contact": 0.0,
+     "displace": 0.4395,
+     "reorient": 0.0
+    },
+    "d_win": [
+     0.0325,
+     0.021722515814005805,
+     0.0432774841859942
+    ],
+    "d_blue_losses": [
+     -0.11,
+     -0.13463862722849002,
+     -0.08536137277150999
+    ],
+    "d_red_losses": [
+     0.1375,
+     0.10784610564628701,
+     0.16715389435371303
+    ]
+   },
+   "chains": {
+    "p_flank": 0.712,
+    "p_reorient_given_flank": 0.23735955056179775,
+    "reorient_without_flank": 0,
+    "p_displace": 0.4475,
+    "p_shift_sbf": 0.4055,
+    "p_shift_after_displace_given_shift": 0.2922318125770654,
+    "win_given_flank": 0.27036516853932585,
+    "win_given_flank_and_reorient": 0.4881656804733728
+   },
+   "only": {
+    "react_to_contact": {
+     "win": 0.398,
+     "blue_losses": 4.5545,
+     "red_losses": 3.713,
+     "minutes": 4.36125,
+     "broke_contact": 0.0,
+     "share_of_fights": {
+      "react_to_contact": 0.993,
+      "counterfire": 0.0,
+      "shift_sbf": 0.0,
+      "flank": 0.0,
+      "break_contact": 0.0,
+      "displace": 0.0,
+      "reorient": 0.0
+     },
+     "d_win": [
+      0.0825,
+      0.06635189307987362,
+      0.09864810692012639
+     ],
+     "d_blue_losses": [
+      -0.201,
+      -0.23766623216312135,
+      -0.16433376783687867
+     ],
+     "d_red_losses": [
+      0.354,
+      0.2930572398909267,
+      0.41494276010907327
+     ]
+    },
+    "counterfire": {
+     "win": 0.323,
+     "blue_losses": 4.736,
+     "red_losses": 3.374,
+     "minutes": 4.184,
+     "broke_contact": 0.0,
+     "share_of_fights": {
+      "react_to_contact": 0.0,
+      "counterfire": 0.591,
+      "shift_sbf": 0.0,
+      "flank": 0.0,
+      "break_contact": 0.0,
+      "displace": 0.0,
+      "reorient": 0.0
+     },
+     "d_win": [
+      0.0075,
+      0.0009326614468787619,
+      0.014067338553121238
+     ],
+     "d_blue_losses": [
+      -0.0195,
+      -0.03437361764291711,
+      -0.004626382357082891
+     ],
+     "d_red_losses": [
+      0.015,
+      -0.0034311365604934377,
+      0.03343113656049344
+     ]
+    },
+    "shift_sbf": {
+     "win": 0.2835,
+     "blue_losses": 4.8165,
+     "red_losses": 3.17,
+     "minutes": 4.2290625,
+     "broke_contact": 0.0,
+     "share_of_fights": {
+      "react_to_contact": 0.0,
+      "counterfire": 0.0,
+      "shift_sbf": 0.4015,
+      "flank": 0.0,
+      "break_contact": 0.0,
+      "displace": 0.0,
+      "reorient": 0.0
+     },
+     "d_win": [
+      -0.032,
+      -0.04076478691428723,
+      -0.023235213085712775
+     ],
+     "d_blue_losses": [
+      0.061,
+      0.04536060058612937,
+      0.07663939941387063
+     ],
+     "d_red_losses": [
+      -0.189,
+      -0.21680387804393744,
+      -0.16119612195606256
+     ]
+    },
+    "flank": {
+     "win": 0.312,
+     "blue_losses": 4.7625,
+     "red_losses": 3.3515,
+     "minutes": 4.1515625,
+     "broke_contact": 0.0,
+     "share_of_fights": {
+      "react_to_contact": 0.0,
+      "counterfire": 0.0,
+      "shift_sbf": 0.0,
+      "flank": 0.67,
+      "break_contact": 0.0,
+      "displace": 0.0,
+      "reorient": 0.0
+     },
+     "d_win": [
+      -0.0035,
+      -0.009297071568057397,
+      0.002297071568057396
+     ],
+     "d_blue_losses": [
+      0.007,
+      -0.0035529082245142314,
+      0.017552908224514233
+     ],
+     "d_red_losses": [
+      -0.0075,
+      -0.018628383818023807,
+      0.003628383818023809
+     ]
+    },
+    "break_contact": {
+     "win": 0.2425,
+     "blue_losses": 4.608,
+     "red_losses": 3.027,
+     "minutes": 4.1553125,
+     "broke_contact": 0.1635,
+     "share_of_fights": {
+      "react_to_contact": 0.0,
+      "counterfire": 0.0,
+      "shift_sbf": 0.0,
+      "flank": 0.0,
+      "break_contact": 0.329,
+      "displace": 0.0,
+      "reorient": 0.0
+     },
+     "d_win": [
+      -0.073,
+      -0.08481740887655197,
+      -0.06118259112344803
+     ],
+     "d_blue_losses": [
+      -0.1475,
+      -0.17093311716220927,
+      -0.12406688283779072
+     ],
+     "d_red_losses": [
+      -0.332,
+      -0.37161805750040866,
+      -0.2923819424995914
+     ]
+    },
+    "displace": {
+     "win": 0.348,
+     "blue_losses": 4.6455,
+     "red_losses": 3.4965,
+     "minutes": 4.2114375,
+     "broke_contact": 0.0,
+     "share_of_fights": {
+      "react_to_contact": 0.0,
+      "counterfire": 0.0,
+      "shift_sbf": 0.0,
+      "flank": 0.0,
+      "break_contact": 0.0,
+      "displace": 0.4395,
+      "reorient": 0.0
+     },
+     "d_win": [
+      0.0325,
+      0.021722515814005805,
+      0.0432774841859942
+     ],
+     "d_blue_losses": [
+      -0.11,
+      -0.13463862722849002,
+      -0.08536137277150999
+     ],
+     "d_red_losses": [
+      0.1375,
+      0.10784610564628701,
+      0.16715389435371303
+     ]
+    },
+    "reorient": {
+     "win": 0.3155,
+     "blue_losses": 4.7555,
+     "red_losses": 3.359,
+     "minutes": 4.178,
+     "broke_contact": 0.0,
+     "share_of_fights": {
+      "react_to_contact": 0.0,
+      "counterfire": 0.0,
+      "shift_sbf": 0.0,
+      "flank": 0.0,
+      "break_contact": 0.0,
+      "displace": 0.0,
+      "reorient": 0.0
+     },
+     "d_win": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "d_blue_losses": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "d_red_losses": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "without": {
+    "react_to_contact": {
+     "win": 0.2715,
+     "blue_losses": 4.4655,
+     "red_losses": 3.119,
+     "minutes": 4.2134375,
+     "broke_contact": 0.1905,
+     "share_of_fights": {
+      "react_to_contact": 0.0,
+      "counterfire": 0.556,
+      "shift_sbf": 0.408,
+      "flank": 0.6775,
+      "break_contact": 0.343,
+      "displace": 0.4615,
+      "reorient": 0.2035
+     },
+     "d_win": [
+      -0.044,
+      -0.05912627279199511,
+      -0.028873727208004886
+     ],
+     "d_blue_losses": [
+      -0.29,
+      -0.3244588509509223,
+      -0.25554114904907765
+     ],
+     "d_red_losses": [
+      -0.24,
+      -0.28929285099304297,
+      -0.190707149006957
+     ]
+    },
+    "counterfire": {
+     "win": 0.3105,
+     "blue_losses": 4.209,
+     "red_losses": 3.294,
+     "minutes": 4.294875,
+     "broke_contact": 0.266,
+     "share_of_fights": {
+      "react_to_contact": 0.9925,
+      "counterfire": 0.0,
+      "shift_sbf": 0.405,
+      "flank": 0.712,
+      "break_contact": 0.365,
+      "displace": 0.4335,
+      "reorient": 0.1655
+     },
+     "d_win": [
+      -0.005,
+      -0.02285924242940976,
+      0.012859242429409758
+     ],
+     "d_blue_losses": [
+      -0.5465,
+      -0.5918631840744183,
+      -0.5011368159255817
+     ],
+     "d_red_losses": [
+      -0.065,
+      -0.13173863672478714,
+      0.001738636724787121
+     ]
+    },
+    "shift_sbf": {
+     "win": 0.321,
+     "blue_losses": 4.192,
+     "red_losses": 3.3355,
+     "minutes": 4.279875,
+     "broke_contact": 0.252,
+     "share_of_fights": {
+      "react_to_contact": 0.9925,
+      "counterfire": 0.5,
+      "shift_sbf": 0.0,
+      "flank": 0.7105,
+      "break_contact": 0.353,
+      "displace": 0.443,
+      "reorient": 0.1635
+     },
+     "d_win": [
+      0.0055,
+      -0.01233203875474847,
+      0.02333203875474847
+     ],
+     "d_blue_losses": [
+      -0.5635,
+      -0.6092665861077358,
+      -0.5177334138922642
+     ],
+     "d_red_losses": [
+      -0.0235,
+      -0.09090011391404748,
+      0.043900113914047474
+     ]
+    },
+    "flank": {
+     "win": 0.299,
+     "blue_losses": 4.2335,
+     "red_losses": 3.261,
+     "minutes": 4.3185,
+     "broke_contact": 0.262,
+     "share_of_fights": {
+      "react_to_contact": 0.9925,
+      "counterfire": 0.5055,
+      "shift_sbf": 0.4065,
+      "flank": 0.0,
+      "break_contact": 0.367,
+      "displace": 0.4475,
+      "reorient": 0.0
+     },
+     "d_win": [
+      -0.0165,
+      -0.03410198273170177,
+      0.0011019827317017665
+     ],
+     "d_blue_losses": [
+      -0.522,
+      -0.567462166873206,
+      -0.476537833126794
+     ],
+     "d_red_losses": [
+      -0.098,
+      -0.1642128119179301,
+      -0.0317871880820699
+     ]
+    },
+    "break_contact": {
+     "win": 0.429,
+     "blue_losses": 4.452,
+     "red_losses": 3.796,
+     "minutes": 4.4276875,
+     "broke_contact": 0.0,
+     "share_of_fights": {
+      "react_to_contact": 0.9925,
+      "counterfire": 0.5215,
+      "shift_sbf": 0.4025,
+      "flank": 0.7025,
+      "break_contact": 0.0,
+      "displace": 0.475,
+      "reorient": 0.243
+     },
+     "d_win": [
+      0.1135,
+      0.09560621039119616,
+      0.13139378960880385
+     ],
+     "d_blue_losses": [
+      -0.3035,
+      -0.34505024650724625,
+      -0.26194975349275373
+     ],
+     "d_red_losses": [
+      0.437,
+      0.3703585282815559,
+      0.5036414717184441
+     ]
+    },
+    "displace": {
+     "win": 0.281,
+     "blue_losses": 4.301,
+     "red_losses": 3.185,
+     "minutes": 4.276375,
+     "broke_contact": 0.2635,
+     "share_of_fights": {
+      "react_to_contact": 0.993,
+      "counterfire": 0.516,
+      "shift_sbf": 0.4065,
+      "flank": 0.713,
+      "break_contact": 0.3725,
+      "displace": 0.0,
+      "reorient": 0.157
+     },
+     "d_win": [
+      -0.0345,
+      -0.051608248372899054,
+      -0.017391751627100955
+     ],
+     "d_blue_losses": [
+      -0.4545,
+      -0.49846686705085097,
+      -0.41053313294914906
+     ],
+     "d_red_losses": [
+      -0.174,
+      -0.238213837307378,
+      -0.109786162692622
+     ]
+    },
+    "reorient": {
+     "win": 0.301,
+     "blue_losses": 4.2425,
+     "red_losses": 3.267,
+     "minutes": 4.3004375,
+     "broke_contact": 0.2585,
+     "share_of_fights": {
+      "react_to_contact": 0.9925,
+      "counterfire": 0.5045,
+      "shift_sbf": 0.404,
+      "flank": 0.712,
+      "break_contact": 0.3645,
+      "displace": 0.446,
+      "reorient": 0.0
+     },
+     "d_win": [
+      -0.0145,
+      -0.03205070513191684,
+      0.003050705131916834
+     ],
+     "d_blue_losses": [
+      -0.513,
+      -0.5582994528354803,
+      -0.46770054716451964
+     ],
+     "d_red_losses": [
+      -0.092,
+      -0.15827286216647696,
+      -0.025727137833523053
+     ]
+    }
+   },
+   "sensitivity": {
+    "displace_s=30": {
+     "win": 0.297,
+     "blue_losses": 4.2535,
+     "red_losses": 3.262,
+     "minutes": 4.307,
+     "broke_contact": 0.2655,
+     "share_of_fights": {
+      "react_to_contact": 0.9925,
+      "counterfire": 0.504,
+      "shift_sbf": 0.407,
+      "flank": 0.7145,
+      "break_contact": 0.37,
+      "displace": 0.4475,
+      "reorient": 0.1655
+     },
+     "d_win": [
+      -0.0185,
+      -0.03609816120420665,
+      -0.0009018387957933499
+     ],
+     "d_blue_losses": [
+      -0.502,
+      -0.5472392797833878,
+      -0.4567607202166122
+     ],
+     "d_red_losses": [
+      -0.097,
+      -0.16359185489473432,
+      -0.030408145105265696
+     ]
+    },
+    "displace_s=120": {
+     "win": 0.325,
+     "blue_losses": 4.149,
+     "red_losses": 3.332,
+     "minutes": 4.3,
+     "broke_contact": 0.264,
+     "share_of_fights": {
+      "react_to_contact": 0.992,
+      "counterfire": 0.498,
+      "shift_sbf": 0.398,
+      "flank": 0.713,
+      "break_contact": 0.357,
+      "displace": 0.4475,
+      "reorient": 0.1715
+     },
+     "d_win": [
+      0.0095,
+      -0.008489757516485516,
+      0.027489757516485518
+     ],
+     "d_blue_losses": [
+      -0.6065,
+      -0.6529478251203247,
+      -0.5600521748796754
+     ],
+     "d_red_losses": [
+      -0.027,
+      -0.0954374161599583,
+      0.0414374161599583
+     ]
+    },
+    "latency x0.5": {
+     "win": 0.2915,
+     "blue_losses": 4.0465,
+     "red_losses": 3.161,
+     "minutes": 4.23925,
+     "broke_contact": 0.3505,
+     "share_of_fights": {
+      "react_to_contact": 0.9925,
+      "counterfire": 0.485,
+      "shift_sbf": 0.508,
+      "flank": 0.8545,
+      "break_contact": 0.4695,
+      "displace": 0.478,
+      "reorient": 0.2605
+     },
+     "d_win": [
+      -0.024,
+      -0.041937030672121095,
+      -0.006062969327878906
+     ],
+     "d_blue_losses": [
+      -0.709,
+      -0.757346544549211,
+      -0.6606534554507889
+     ],
+     "d_red_losses": [
+      -0.198,
+      -0.268926673854206,
+      -0.127073326145794
+     ]
+    },
+    "latency x2": {
+     "win": 0.3465,
+     "blue_losses": 4.3905,
+     "red_losses": 3.496,
+     "minutes": 4.3473125,
+     "broke_contact": 0.134,
+     "share_of_fights": {
+      "react_to_contact": 0.9925,
+      "counterfire": 0.525,
+      "shift_sbf": 0.241,
+      "flank": 0.403,
+      "break_contact": 0.2055,
+      "displace": 0.384,
+      "reorient": 0.0415
+     },
+     "d_win": [
+      0.031,
+      0.013794906415160575,
+      0.048205093584839424
+     ],
+     "d_blue_losses": [
+      -0.365,
+      -0.4066746398981651,
+      -0.3233253601018349
+     ],
+     "d_red_losses": [
+      0.137,
+      0.07378894122401428,
+      0.20021105877598575
+     ]
+    },
+    "break_loss_frac=0.6": {
+     "win": 0.42,
+     "blue_losses": 4.436,
+     "red_losses": 3.7525,
+     "minutes": 4.417,
+     "broke_contact": 0.0235,
+     "share_of_fights": {
+      "react_to_contact": 0.9925,
+      "counterfire": 0.5205,
+      "shift_sbf": 0.403,
+      "flank": 0.7025,
+      "break_contact": 0.037,
+      "displace": 0.4745,
+      "reorient": 0.236
+     },
+     "d_win": [
+      0.1045,
+      0.08671598184257903,
+      0.12228401815742096
+     ],
+     "d_blue_losses": [
+      -0.3195,
+      -0.3613505251128618,
+      -0.2776494748871382
+     ],
+     "d_red_losses": [
+      0.3935,
+      0.32769094182902886,
+      0.4593090581709712
+     ]
+    }
+   }
+  },
+  "SBF/Late": {
+   "off": {
+    "win": 0.6985,
+    "blue_losses": 3.068,
+    "red_losses": 5.27,
+    "minutes": 4.487625,
+    "broke_contact": 0.0,
+    "share_of_fights": {
+     "react_to_contact": 0.0,
+     "counterfire": 0.0,
+     "shift_sbf": 0.0,
+     "flank": 0.0,
+     "break_contact": 0.0,
+     "displace": 0.0,
+     "reorient": 0.0
+    }
+   },
+   "both": {
+    "win": 0.765,
+    "blue_losses": 2.599,
+    "red_losses": 5.466,
+    "minutes": 4.567375,
+    "broke_contact": 0.059,
+    "share_of_fights": {
+     "react_to_contact": 0.8845,
+     "counterfire": 0.579,
+     "shift_sbf": 0.165,
+     "flank": 0.253,
+     "break_contact": 0.119,
+     "displace": 0.6055,
+     "reorient": 0.0635
+    },
+    "d_win": [
+     0.0665,
+     0.05038858802257043,
+     0.08261141197742958
+    ],
+    "d_blue_losses": [
+     -0.469,
+     -0.5140059604407061,
+     -0.4239940395592939
+    ],
+    "d_red_losses": [
+     0.196,
+     0.15771880041350592,
+     0.2342811995864941
+    ]
+   },
+   "blue_only": {
+    "win": 0.698,
+    "blue_losses": 2.891,
+    "red_losses": 5.29,
+    "minutes": 4.5563125,
+    "broke_contact": 0.063,
+    "share_of_fights": {
+     "react_to_contact": 0.8945,
+     "counterfire": 0.5985,
+     "shift_sbf": 0.179,
+     "flank": 0.274,
+     "break_contact": 0.1405,
+     "displace": 0.0,
+     "reorient": 0.0
+    },
+    "d_win": [
+     -0.0005,
+     -0.014602994753564856,
+     0.013602994753564855
+    ],
+    "d_blue_losses": [
+     -0.177,
+     -0.2107764973858744,
+     -0.1432235026141256
+    ],
+    "d_red_losses": [
+     0.02,
+     -0.014029554036882618,
+     0.054029554036882615
+    ]
+   },
+   "red_only": {
+    "win": 0.76,
+    "blue_losses": 2.794,
+    "red_losses": 5.415,
+    "minutes": 4.4953125,
+    "broke_contact": 0.0,
+    "share_of_fights": {
+     "react_to_contact": 0.0,
+     "counterfire": 0.0,
+     "shift_sbf": 0.0,
+     "flank": 0.0,
+     "break_contact": 0.0,
+     "displace": 0.573,
+     "reorient": 0.0
+    },
+    "d_win": [
+     0.0615,
+     0.048296537720219024,
+     0.07470346227978097
+    ],
+    "d_blue_losses": [
+     -0.274,
+     -0.3102531389852706,
+     -0.23774686101472942
+    ],
+    "d_red_losses": [
+     0.145,
+     0.11588956612470366,
+     0.17411043387529632
+    ]
+   },
+   "chains": {
+    "p_flank": 0.253,
+    "p_reorient_given_flank": 0.2509881422924901,
+    "reorient_without_flank": 0,
+    "p_displace": 0.6055,
+    "p_shift_sbf": 0.165,
+    "p_shift_after_displace_given_shift": 0.5818181818181818,
+    "win_given_flank": 0.5276679841897233,
+    "win_given_flank_and_reorient": 0.6220472440944882
+   },
+   "only": {
+    "react_to_contact": {
+     "win": 0.7515,
+     "blue_losses": 2.8865,
+     "red_losses": 5.406,
+     "minutes": 4.5075625,
+     "broke_contact": 0.0,
+     "share_of_fights": {
+      "react_to_contact": 0.894,
+      "counterfire": 0.0,
+      "shift_sbf": 0.0,
+      "flank": 0.0,
+      "break_contact": 0.0,
+      "displace": 0.0,
+      "reorient": 0.0
+     },
+     "d_win": [
+      0.053,
+      0.04013017463950545,
+      0.06586982536049454
+     ],
+     "d_blue_losses": [
+      -0.1815,
+      -0.21023111453352758,
+      -0.1527688854664724
+     ],
+     "d_red_losses": [
+      0.136,
+      0.10697124074668846,
+      0.16502875925331156
+     ]
+    },
+    "counterfire": {
+     "win": 0.7025,
+     "blue_losses": 3.0615,
+     "red_losses": 5.2855,
+     "minutes": 4.5025,
+     "broke_contact": 0.0,
+     "share_of_fights": {
+      "react_to_contact": 0.0,
+      "counterfire": 0.61,
+      "shift_sbf": 0.0,
+      "flank": 0.0,
+      "break_contact": 0.0,
+      "displace": 0.0,
+      "reorient": 0.0
+     },
+     "d_win": [
+      0.004,
+      -0.003961471684718901,
+      0.011961471684718901
+     ],
+     "d_blue_losses": [
+      -0.0065,
+      -0.025018653276870806,
+      0.012018653276870808
+     ],
+     "d_red_losses": [
+      0.0155,
+      -0.0019392149883209475,
+      0.03293921498832095
+     ]
+    },
+    "shift_sbf": {
+     "win": 0.6785,
+     "blue_losses": 3.111,
+     "red_losses": 5.2105,
+     "minutes": 4.5203125,
+     "broke_contact": 0.0,
+     "share_of_fights": {
+      "react_to_contact": 0.0,
+      "counterfire": 0.0,
+      "shift_sbf": 0.1815,
+      "flank": 0.0,
+      "break_contact": 0.0,
+      "displace": 0.0,
+      "reorient": 0.0
+     },
+     "d_win": [
+      -0.02,
+      -0.026734381191260655,
+      -0.013265618808739346
+     ],
+     "d_blue_losses": [
+      0.043,
+      0.028920785833631155,
+      0.05707921416636884
+     ],
+     "d_red_losses": [
+      -0.0595,
+      -0.0743632779475733,
+      -0.044636722052426685
+     ]
+    },
+    "flank": {
+     "win": 0.7,
+     "blue_losses": 3.065,
+     "red_losses": 5.2715,
+     "minutes": 4.4799375,
+     "broke_contact": 0.0,
+     "share_of_fights": {
+      "react_to_contact": 0.0,
+      "counterfire": 0.0,
+      "shift_sbf": 0.0,
+      "flank": 0.206,
+      "break_contact": 0.0,
+      "displace": 0.0,
+      "reorient": 0.0
+     },
+     "d_win": [
+      0.0015,
+      -0.002033647245766247,
+      0.005033647245766247
+     ],
+     "d_blue_losses": [
+      -0.003,
+      -0.007800311224639327,
+      0.0018003112246393269
+     ],
+     "d_red_losses": [
+      0.0015,
+      -0.0034006942763612773,
+      0.006400694276361278
+     ]
+    },
+    "break_contact": {
+     "win": 0.664,
+     "blue_losses": 3.0575,
+     "red_losses": 5.1825,
+     "minutes": 4.5133125,
+     "broke_contact": 0.0455,
+     "share_of_fights": {
+      "react_to_contact": 0.0,
+      "counterfire": 0.0,
+      "shift_sbf": 0.0,
+      "flank": 0.0,
+      "break_contact": 0.1435,
+      "displace": 0.0,
+      "reorient": 0.0
+     },
+     "d_win": [
+      -0.0345,
+      -0.043080179092808944,
+      -0.02591982090719106
+     ],
+     "d_blue_losses": [
+      -0.0105,
+      -0.021537004343207614,
+      0.0005370043432076123
+     ],
+     "d_red_losses": [
+      -0.0875,
+      -0.1062448406941609,
+      -0.06875515930583909
+     ]
+    },
+    "displace": {
+     "win": 0.76,
+     "blue_losses": 2.794,
+     "red_losses": 5.415,
+     "minutes": 4.4953125,
+     "broke_contact": 0.0,
+     "share_of_fights": {
+      "react_to_contact": 0.0,
+      "counterfire": 0.0,
+      "shift_sbf": 0.0,
+      "flank": 0.0,
+      "break_contact": 0.0,
+      "displace": 0.573,
+      "reorient": 0.0
+     },
+     "d_win": [
+      0.0615,
+      0.048296537720219024,
+      0.07470346227978097
+     ],
+     "d_blue_losses": [
+      -0.274,
+      -0.3102531389852706,
+      -0.23774686101472942
+     ],
+     "d_red_losses": [
+      0.145,
+      0.11588956612470366,
+      0.17411043387529632
+     ]
+    },
+    "reorient": {
+     "win": 0.6985,
+     "blue_losses": 3.068,
+     "red_losses": 5.27,
+     "minutes": 4.487625,
+     "broke_contact": 0.0,
+     "share_of_fights": {
+      "react_to_contact": 0.0,
+      "counterfire": 0.0,
+      "shift_sbf": 0.0,
+      "flank": 0.0,
+      "break_contact": 0.0,
+      "displace": 0.0,
+      "reorient": 0.0
+     },
+     "d_win": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "d_blue_losses": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "d_red_losses": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "without": {
+    "react_to_contact": {
+     "win": 0.72,
+     "blue_losses": 2.787,
+     "red_losses": 5.3385,
+     "minutes": 4.5581875,
+     "broke_contact": 0.0455,
+     "share_of_fights": {
+      "react_to_contact": 0.0,
+      "counterfire": 0.5875,
+      "shift_sbf": 0.164,
+      "flank": 0.1995,
+      "break_contact": 0.131,
+      "displace": 0.5965,
+      "reorient": 0.052
+     },
+     "d_win": [
+      0.0215,
+      0.006439057335174182,
+      0.03656094266482582
+     ],
+     "d_blue_losses": [
+      -0.281,
+      -0.3210825148848834,
+      -0.24091748511511668
+     ],
+     "d_red_losses": [
+      0.0685,
+      0.0352644399483566,
+      0.10173556005164341
+     ]
+    },
+    "counterfire": {
+     "win": 0.76,
+     "blue_losses": 2.6205,
+     "red_losses": 5.4415,
+     "minutes": 4.546875,
+     "broke_contact": 0.058,
+     "share_of_fights": {
+      "react_to_contact": 0.8835,
+      "counterfire": 0.0,
+      "shift_sbf": 0.166,
+      "flank": 0.255,
+      "break_contact": 0.1195,
+      "displace": 0.5835,
+      "reorient": 0.0625
+     },
+     "d_win": [
+      0.0615,
+      0.04601875699887951,
+      0.0769812430011205
+     ],
+     "d_blue_losses": [
+      -0.4475,
+      -0.49114474143783304,
+      -0.403855258562167
+     ],
+     "d_red_losses": [
+      0.1715,
+      0.13466412144817058,
+      0.20833587855182945
+     ]
+    },
+    "shift_sbf": {
+     "win": 0.7745,
+     "blue_losses": 2.578,
+     "red_losses": 5.484,
+     "minutes": 4.5530625,
+     "broke_contact": 0.0575,
+     "share_of_fights": {
+      "react_to_contact": 0.8845,
+      "counterfire": 0.578,
+      "shift_sbf": 0.0,
+      "flank": 0.2525,
+      "break_contact": 0.115,
+      "displace": 0.602,
+      "reorient": 0.059
+     },
+     "d_win": [
+      0.076,
+      0.059939584287732474,
+      0.09206041571226753
+     ],
+     "d_blue_losses": [
+      -0.49,
+      -0.5346815846452738,
+      -0.44531841535472616
+     ],
+     "d_red_losses": [
+      0.214,
+      0.17562804721537079,
+      0.2523719527846292
+     ]
+    },
+    "flank": {
+     "win": 0.758,
+     "blue_losses": 2.6135,
+     "red_losses": 5.454,
+     "minutes": 4.5776875,
+     "broke_contact": 0.0625,
+     "share_of_fights": {
+      "react_to_contact": 0.8845,
+      "counterfire": 0.581,
+      "shift_sbf": 0.1655,
+      "flank": 0.0,
+      "break_contact": 0.121,
+      "displace": 0.6055,
+      "reorient": 0.0
+     },
+     "d_win": [
+      0.0595,
+      0.043041537799989815,
+      0.07595846220001018
+     ],
+     "d_blue_losses": [
+      -0.4545,
+      -0.4992466897933724,
+      -0.40975331020662764
+     ],
+     "d_red_losses": [
+      0.184,
+      0.14552951494830896,
+      0.22247048505169104
+     ]
+    },
+    "break_contact": {
+     "win": 0.8115,
+     "blue_losses": 2.6205,
+     "red_losses": 5.558,
+     "minutes": 4.562,
+     "broke_contact": 0.0,
+     "share_of_fights": {
+      "react_to_contact": 0.8845,
+      "counterfire": 0.58,
+      "shift_sbf": 0.1645,
+      "flank": 0.2455,
+      "break_contact": 0.0,
+      "displace": 0.6065,
+      "reorient": 0.0755
+     },
+     "d_win": [
+      0.113,
+      0.09635165752282271,
+      0.1296483424771773
+     ],
+     "d_blue_losses": [
+      -0.4475,
+      -0.49246761680097423,
+      -0.4025323831990258
+     ],
+     "d_red_losses": [
+      0.288,
+      0.24718072678071104,
+      0.3288192732192889
+     ]
+    },
+    "displace": {
+     "win": 0.7035,
+     "blue_losses": 2.8785,
+     "red_losses": 5.3035,
+     "minutes": 4.5529375,
+     "broke_contact": 0.0615,
+     "share_of_fights": {
+      "react_to_contact": 0.8945,
+      "counterfire": 0.5975,
+      "shift_sbf": 0.179,
+      "flank": 0.274,
+      "break_contact": 0.14,
+      "displace": 0.0,
+      "reorient": 0.0585
+     },
+     "d_win": [
+      0.005,
+      -0.009067197804023281,
+      0.019067197804023283
+     ],
+     "d_blue_losses": [
+      -0.1895,
+      -0.22344445138542635,
+      -0.15555554861457366
+     ],
+     "d_red_losses": [
+      0.0335,
+      -0.00046674950269580406,
+      0.06746674950269581
+     ]
+    },
+    "reorient": {
+     "win": 0.756,
+     "blue_losses": 2.6185,
+     "red_losses": 5.4515,
+     "minutes": 4.5730625,
+     "broke_contact": 0.0615,
+     "share_of_fights": {
+      "react_to_contact": 0.8845,
+      "counterfire": 0.5805,
+      "shift_sbf": 0.1655,
+      "flank": 0.253,
+      "break_contact": 0.1215,
+      "displace": 0.6055,
+      "reorient": 0.0
+     },
+     "d_win": [
+      0.0575,
+      0.041144961846635894,
+      0.07385503815336411
+     ],
+     "d_blue_losses": [
+      -0.4495,
+      -0.4943222109803116,
+      -0.4046777890196884
+     ],
+     "d_red_losses": [
+      0.1815,
+      0.1433199916659269,
+      0.21968000833407308
+     ]
+    }
+   },
+   "sensitivity": {
+    "displace_s=30": {
+     "win": 0.748,
+     "blue_losses": 2.7035,
+     "red_losses": 5.425,
+     "minutes": 4.5730625,
+     "broke_contact": 0.056,
+     "share_of_fights": {
+      "react_to_contact": 0.886,
+      "counterfire": 0.5855,
+      "shift_sbf": 0.1765,
+      "flank": 0.2615,
+      "break_contact": 0.124,
+      "displace": 0.6055,
+      "reorient": 0.059
+     },
+     "d_win": [
+      0.0495,
+      0.033212309576071505,
+      0.0657876904239285
+     ],
+     "d_blue_losses": [
+      -0.3645,
+      -0.4083949090137648,
+      -0.3206050909862352
+     ],
+     "d_red_losses": [
+      0.155,
+      0.11721418496894119,
+      0.1927858150310588
+     ]
+    },
+    "displace_s=120": {
+     "win": 0.782,
+     "blue_losses": 2.509,
+     "red_losses": 5.4975,
+     "minutes": 4.5609375,
+     "broke_contact": 0.057,
+     "share_of_fights": {
+      "react_to_contact": 0.8805,
+      "counterfire": 0.574,
+      "shift_sbf": 0.1555,
+      "flank": 0.249,
+      "break_contact": 0.113,
+      "displace": 0.6055,
+      "reorient": 0.0645
+     },
+     "d_win": [
+      0.0835,
+      0.06695025111037185,
+      0.10004974888962816
+     ],
+     "d_blue_losses": [
+      -0.559,
+      -0.6061023132347076,
+      -0.5118976867652925
+     ],
+     "d_red_losses": [
+      0.2275,
+      0.18730486258604978,
+      0.26769513741395023
+     ]
+    },
+    "latency x0.5": {
+     "win": 0.756,
+     "blue_losses": 2.5365,
+     "red_losses": 5.4355,
+     "minutes": 4.5705,
+     "broke_contact": 0.0865,
+     "share_of_fights": {
+      "react_to_contact": 0.881,
+      "counterfire": 0.563,
+      "shift_sbf": 0.2265,
+      "flank": 0.436,
+      "break_contact": 0.174,
+      "displace": 0.6555,
+      "reorient": 0.1515
+     },
+     "d_win": [
+      0.0575,
+      0.04023053801979945,
+      0.07476946198020056
+     ],
+     "d_blue_losses": [
+      -0.5315,
+      -0.5802953801054235,
+      -0.48270461989457647
+     ],
+     "d_red_losses": [
+      0.1655,
+      0.12463241213977587,
+      0.20636758786022413
+     ]
+    },
+    "latency x2": {
+     "win": 0.7675,
+     "blue_losses": 2.679,
+     "red_losses": 5.468,
+     "minutes": 4.5700625,
+     "broke_contact": 0.0315,
+     "share_of_fights": {
+      "react_to_contact": 0.886,
+      "counterfire": 0.5805,
+      "shift_sbf": 0.0915,
+      "flank": 0.083,
+      "break_contact": 0.072,
+      "displace": 0.517,
+      "reorient": 0.009
+     },
+     "d_win": [
+      0.069,
+      0.05361080946266313,
+      0.08438919053733687
+     ],
+     "d_blue_losses": [
+      -0.389,
+      -0.4307415404500557,
+      -0.34725845954994433
+     ],
+     "d_red_losses": [
+      0.198,
+      0.16001582754554922,
+      0.2359841724544508
+     ]
+    },
+    "break_loss_frac=0.6": {
+     "win": 0.808,
+     "blue_losses": 2.6195,
+     "red_losses": 5.553,
+     "minutes": 4.5656875,
+     "broke_contact": 0.004,
+     "share_of_fights": {
+      "react_to_contact": 0.8845,
+      "counterfire": 0.58,
+      "shift_sbf": 0.1645,
+      "flank": 0.2455,
+      "break_contact": 0.011,
+      "displace": 0.6065,
+      "reorient": 0.075
+     },
+     "d_win": [
+      0.1095,
+      0.09289333603216393,
+      0.12610666396783607
+     ],
+     "d_blue_losses": [
+      -0.4485,
+      -0.4934698389650867,
+      -0.4035301610349133
+     ],
+     "d_red_losses": [
+      0.283,
+      0.242396561614013,
+      0.32360343838598693
+     ]
+    }
+   }
+  },
+  "Maneuver/Early": {
+   "off": {
+    "win": 0.302,
+    "blue_losses": 4.81,
+    "red_losses": 3.2475,
+    "minutes": 4.15275,
+    "broke_contact": 0.0,
+    "share_of_fights": {
+     "react_to_contact": 0.0,
+     "counterfire": 0.0,
+     "shift_sbf": 0.0,
+     "flank": 0.0,
+     "break_contact": 0.0,
+     "displace": 0.0,
+     "reorient": 0.0
+    }
+   },
+   "both": {
+    "win": 0.3225,
+    "blue_losses": 4.1175,
+    "red_losses": 3.2375,
+    "minutes": 4.28075,
+    "broke_contact": 0.285,
+    "share_of_fights": {
+     "react_to_contact": 0.9915,
+     "counterfire": 0.474,
+     "shift_sbf": 0.0,
+     "flank": 0.722,
+     "break_contact": 0.38,
+     "displace": 0.4175,
+     "reorient": 0.146
+    },
+    "d_win": [
+     0.0205,
+     0.0007937906637581968,
+     0.040206209336241805
+    ],
+    "d_blue_losses": [
+     -0.6925,
+     -0.7437714752509879,
+     -0.6412285247490122
+    ],
+    "d_red_losses": [
+     -0.01,
+     -0.09356572395049226,
+     0.07356572395049227
+    ]
+   },
+   "blue_only": {
+    "win": 0.2785,
+    "blue_losses": 4.232,
+    "red_losses": 3.11,
+    "minutes": 4.262125,
+    "broke_contact": 0.29,
+    "share_of_fights": {
+     "react_to_contact": 0.9915,
+     "counterfire": 0.4865,
+     "shift_sbf": 0.0,
+     "flank": 0.718,
+     "break_contact": 0.382,
+     "displace": 0.0,
+     "reorient": 0.0
+    },
+    "d_win": [
+     -0.0235,
+     -0.042954371539905556,
+     -0.004045628460094448
+    ],
+    "d_blue_losses": [
+     -0.578,
+     -0.6283061094150486,
+     -0.5276938905849513
+    ],
+    "d_red_losses": [
+     -0.1375,
+     -0.21924874935970012,
+     -0.05575125064029991
+    ]
+   },
+   "red_only": {
+    "win": 0.3415,
+    "blue_losses": 4.7035,
+    "red_losses": 3.403,
+    "minutes": 4.1935625,
+    "broke_contact": 0.0,
+    "share_of_fights": {
+     "react_to_contact": 0.0,
+     "counterfire": 0.0,
+     "shift_sbf": 0.0,
+     "flank": 0.0,
+     "break_contact": 0.0,
+     "displace": 0.4405,
+     "reorient": 0.0
+    },
+    "d_win": [
+     0.0395,
+     0.028678386268856642,
+     0.050321613731143355
+    ],
+    "d_blue_losses": [
+     -0.1065,
+     -0.12953670239311274,
+     -0.08346329760688725
+    ],
+    "d_red_losses": [
+     0.1555,
+     0.12621368383697007,
+     0.18478631616302993
+    ]
+   },
+   "chains": {
+    "p_flank": 0.722,
+    "p_reorient_given_flank": 0.20221606648199447,
+    "reorient_without_flank": 0,
+    "p_displace": 0.4175,
+    "p_shift_sbf": 0.0,
+    "p_shift_after_displace_given_shift": null,
+    "win_given_flank": 0.2770083102493075,
+    "win_given_flank_and_reorient": 0.5068493150684932
+   },
+   "only": {
+    "react_to_contact": {
+     "win": 0.411,
+     "blue_losses": 4.5035,
+     "red_losses": 3.7465,
+     "minutes": 4.4089375,
+     "broke_contact": 0.0,
+     "share_of_fights": {
+      "react_to_contact": 0.9915,
+      "counterfire": 0.0,
+      "shift_sbf": 0.0,
+      "flank": 0.0,
+      "break_contact": 0.0,
+      "displace": 0.0,
+      "reorient": 0.0
+     },
+     "d_win": [
+      0.109,
+      0.08929187698571193,
+      0.12870812301428808
+     ],
+     "d_blue_losses": [
+      -0.3065,
+      -0.3520685999198217,
+      -0.2609314000801783
+     ],
+     "d_red_losses": [
+      0.499,
+      0.421543463439797,
+      0.576456536560203
+     ]
+    },
+    "counterfire": {
+     "win": 0.3105,
+     "blue_losses": 4.8035,
+     "red_losses": 3.273,
+     "minutes": 4.1605625,
+     "broke_contact": 0.0,
+     "share_of_fights": {
+      "react_to_contact": 0.0,
+      "counterfire": 0.589,
+      "shift_sbf": 0.0,
+      "flank": 0.0,
+      "break_contact": 0.0,
+      "displace": 0.0,
+      "reorient": 0.0
+     },
+     "d_win": [
+      0.0085,
+      0.0008532548969497249,
+      0.016146745103050277
+     ],
+     "d_blue_losses": [
+      -0.0065,
+      -0.021714548444545425,
+      0.008714548444545424
+     ],
+     "d_red_losses": [
+      0.0255,
+      0.0028973259547589864,
+      0.04810267404524101
+     ]
+    },
+    "shift_sbf": {
+     "win": 0.302,
+     "blue_losses": 4.81,
+     "red_losses": 3.2475,
+     "minutes": 4.15275,
+     "broke_contact": 0.0,
+     "share_of_fights": {
+      "react_to_contact": 0.0,
+      "counterfire": 0.0,
+      "shift_sbf": 0.0,
+      "flank": 0.0,
+      "break_contact": 0.0,
+      "displace": 0.0,
+      "reorient": 0.0
+     },
+     "d_win": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "d_blue_losses": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "d_red_losses": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "flank": {
+     "win": 0.2925,
+     "blue_losses": 4.8215,
+     "red_losses": 3.214,
+     "minutes": 4.1381875,
+     "broke_contact": 0.0,
+     "share_of_fights": {
+      "react_to_contact": 0.0,
+      "counterfire": 0.0,
+      "shift_sbf": 0.0,
+      "flank": 0.6845,
+      "break_contact": 0.0,
+      "displace": 0.0,
+      "reorient": 0.0
+     },
+     "d_win": [
+      -0.0095,
+      -0.018312208735678744,
+      -0.0006877912643212542
+     ],
+     "d_blue_losses": [
+      0.0115,
+      -0.005498830545442555,
+      0.028498830545442555
+     ],
+     "d_red_losses": [
+      -0.0335,
+      -0.0649094415670285,
+      -0.0020905584329714982
+     ]
+    },
+    "break_contact": {
+     "win": 0.2475,
+     "blue_losses": 4.6575,
+     "red_losses": 2.982,
+     "minutes": 4.1246875,
+     "broke_contact": 0.1465,
+     "share_of_fights": {
+      "react_to_contact": 0.0,
+      "counterfire": 0.0,
+      "shift_sbf": 0.0,
+      "flank": 0.0,
+      "break_contact": 0.319,
+      "displace": 0.0,
+      "reorient": 0.0
+     },
+     "d_win": [
+      -0.0545,
+      -0.06537387332079975,
+      -0.04362612667920025
+     ],
+     "d_blue_losses": [
+      -0.1525,
+      -0.1758303826436503,
+      -0.1291696173563497
+     ],
+     "d_red_losses": [
+      -0.2655,
+      -0.3034136261464812,
+      -0.22758637385351885
+     ]
+    },
+    "displace": {
+     "win": 0.3415,
+     "blue_losses": 4.7035,
+     "red_losses": 3.403,
+     "minutes": 4.1935625,
+     "broke_contact": 0.0,
+     "share_of_fights": {
+      "react_to_contact": 0.0,
+      "counterfire": 0.0,
+      "shift_sbf": 0.0,
+      "flank": 0.0,
+      "break_contact": 0.0,
+      "displace": 0.4405,
+      "reorient": 0.0
+     },
+     "d_win": [
+      0.0395,
+      0.028678386268856642,
+      0.050321613731143355
+     ],
+     "d_blue_losses": [
+      -0.1065,
+      -0.12953670239311274,
+      -0.08346329760688725
+     ],
+     "d_red_losses": [
+      0.1555,
+      0.12621368383697007,
+      0.18478631616302993
+     ]
+    },
+    "reorient": {
+     "win": 0.302,
+     "blue_losses": 4.81,
+     "red_losses": 3.2475,
+     "minutes": 4.15275,
+     "broke_contact": 0.0,
+     "share_of_fights": {
+      "react_to_contact": 0.0,
+      "counterfire": 0.0,
+      "shift_sbf": 0.0,
+      "flank": 0.0,
+      "break_contact": 0.0,
+      "displace": 0.0,
+      "reorient": 0.0
+     },
+     "d_win": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "d_blue_losses": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "d_red_losses": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "without": {
+    "react_to_contact": {
+     "win": 0.289,
+     "blue_losses": 4.5085,
+     "red_losses": 3.1235,
+     "minutes": 4.1566875,
+     "broke_contact": 0.166,
+     "share_of_fights": {
+      "react_to_contact": 0.0,
+      "counterfire": 0.5495,
+      "shift_sbf": 0.0,
+      "flank": 0.69,
+      "break_contact": 0.321,
+      "displace": 0.439,
+      "reorient": 0.178
+     },
+     "d_win": [
+      -0.013,
+      -0.028856123669233395,
+      0.002856123669233398
+     ],
+     "d_blue_losses": [
+      -0.3015,
+      -0.33661341829143887,
+      -0.2663865817085611
+     ],
+     "d_red_losses": [
+      -0.124,
+      -0.17947815095814362,
+      -0.06852184904185638
+     ]
+    },
+    "counterfire": {
+     "win": 0.3165,
+     "blue_losses": 4.1305,
+     "red_losses": 3.2235,
+     "minutes": 4.2850625,
+     "broke_contact": 0.2895,
+     "share_of_fights": {
+      "react_to_contact": 0.991,
+      "counterfire": 0.0,
+      "shift_sbf": 0.0,
+      "flank": 0.722,
+      "break_contact": 0.382,
+      "displace": 0.3995,
+      "reorient": 0.1475
+     },
+     "d_win": [
+      0.0145,
+      -0.004971255482892194,
+      0.0339712554828922
+     ],
+     "d_blue_losses": [
+      -0.6795,
+      -0.7304299380778361,
+      -0.6285700619221639
+     ],
+     "d_red_losses": [
+      -0.024,
+      -0.10706432937081267,
+      0.059064329370812664
+     ]
+    },
+    "shift_sbf": {
+     "win": 0.3225,
+     "blue_losses": 4.1175,
+     "red_losses": 3.2375,
+     "minutes": 4.28075,
+     "broke_contact": 0.285,
+     "share_of_fights": {
+      "react_to_contact": 0.9915,
+      "counterfire": 0.474,
+      "shift_sbf": 0.0,
+      "flank": 0.722,
+      "break_contact": 0.38,
+      "displace": 0.4175,
+      "reorient": 0.146
+     },
+     "d_win": [
+      0.0205,
+      0.0007937906637581968,
+      0.040206209336241805
+     ],
+     "d_blue_losses": [
+      -0.6925,
+      -0.7437714752509879,
+      -0.6412285247490122
+     ],
+     "d_red_losses": [
+      -0.01,
+      -0.09356572395049226,
+      0.07356572395049227
+     ]
+    },
+    "flank": {
+     "win": 0.3225,
+     "blue_losses": 4.115,
+     "red_losses": 3.2995,
+     "minutes": 4.2956875,
+     "broke_contact": 0.29,
+     "share_of_fights": {
+      "react_to_contact": 0.9915,
+      "counterfire": 0.4855,
+      "shift_sbf": 0.0,
+      "flank": 0.0,
+      "break_contact": 0.3815,
+      "displace": 0.4295,
+      "reorient": 0.0
+     },
+     "d_win": [
+      0.0205,
+      0.0010391101147349986,
+      0.039960889885265
+     ],
+     "d_blue_losses": [
+      -0.695,
+      -0.7454978705170691,
+      -0.6445021294829308
+     ],
+     "d_red_losses": [
+      0.052,
+      -0.028513539557220573,
+      0.13251353955722056
+     ]
+    },
+    "break_contact": {
+     "win": 0.435,
+     "blue_losses": 4.4065,
+     "red_losses": 3.7215,
+     "minutes": 4.426625,
+     "broke_contact": 0.0,
+     "share_of_fights": {
+      "react_to_contact": 0.9915,
+      "counterfire": 0.488,
+      "shift_sbf": 0.0,
+      "flank": 0.715,
+      "break_contact": 0.0,
+      "displace": 0.4505,
+      "reorient": 0.2235
+     },
+     "d_win": [
+      0.133,
+      0.11242405526169191,
+      0.1535759447383081
+     ],
+     "d_blue_losses": [
+      -0.4035,
+      -0.45193329179554553,
+      -0.3550667082044545
+     ],
+     "d_red_losses": [
+      0.474,
+      0.39225442124537463,
+      0.5557455787546253
+     ]
+    },
+    "displace": {
+     "win": 0.291,
+     "blue_losses": 4.2065,
+     "red_losses": 3.14,
+     "minutes": 4.2555,
+     "broke_contact": 0.286,
+     "share_of_fights": {
+      "react_to_contact": 0.9915,
+      "counterfire": 0.4835,
+      "shift_sbf": 0.0,
+      "flank": 0.718,
+      "break_contact": 0.3785,
+      "displace": 0.0,
+      "reorient": 0.138
+     },
+     "d_win": [
+      -0.011,
+      -0.03045097570322947,
+      0.00845097570322947
+     ],
+     "d_blue_losses": [
+      -0.6035,
+      -0.6540418570681472,
+      -0.5529581429318529
+     ],
+     "d_red_losses": [
+      -0.1075,
+      -0.18958128861450568,
+      -0.025418711385494328
+     ]
+    },
+    "reorient": {
+     "win": 0.3085,
+     "blue_losses": 4.1355,
+     "red_losses": 3.2075,
+     "minutes": 4.2876875,
+     "broke_contact": 0.2935,
+     "share_of_fights": {
+      "react_to_contact": 0.9915,
+      "counterfire": 0.475,
+      "shift_sbf": 0.0,
+      "flank": 0.722,
+      "break_contact": 0.387,
+      "displace": 0.418,
+      "reorient": 0.0
+     },
+     "d_win": [
+      0.0065,
+      -0.013175858178612651,
+      0.02617585817861265
+     ],
+     "d_blue_losses": [
+      -0.6745,
+      -0.7255386789149788,
+      -0.6234613210850212
+     ],
+     "d_red_losses": [
+      -0.04,
+      -0.12326046737557864,
+      0.04326046737557863
+     ]
+    }
+   },
+   "sensitivity": {
+    "displace_s=30": {
+     "win": 0.312,
+     "blue_losses": 4.15,
+     "red_losses": 3.201,
+     "minutes": 4.2775625,
+     "broke_contact": 0.287,
+     "share_of_fights": {
+      "react_to_contact": 0.9915,
+      "counterfire": 0.4745,
+      "shift_sbf": 0.0,
+      "flank": 0.721,
+      "break_contact": 0.3845,
+      "displace": 0.4195,
+      "reorient": 0.142
+     },
+     "d_win": [
+      0.01,
+      -0.00955055476997872,
+      0.02955055476997872
+     ],
+     "d_blue_losses": [
+      -0.66,
+      -0.7108850218652478,
+      -0.6091149781347522
+     ],
+     "d_red_losses": [
+      -0.0465,
+      -0.12954019320502191,
+      0.036540193205021915
+     ]
+    },
+    "displace_s=120": {
+     "win": 0.3335,
+     "blue_losses": 4.0735,
+     "red_losses": 3.2615,
+     "minutes": 4.2810625,
+     "broke_contact": 0.2835,
+     "share_of_fights": {
+      "react_to_contact": 0.991,
+      "counterfire": 0.4715,
+      "shift_sbf": 0.0,
+      "flank": 0.72,
+      "break_contact": 0.375,
+      "displace": 0.4175,
+      "reorient": 0.1475
+     },
+     "d_win": [
+      0.0315,
+      0.01167575851781268,
+      0.051324241482187324
+     ],
+     "d_blue_losses": [
+      -0.7365,
+      -0.7880913868620277,
+      -0.6849086131379724
+     ],
+     "d_red_losses": [
+      0.014,
+      -0.07047947062774088,
+      0.09847947062774087
+     ]
+    },
+    "latency x0.5": {
+     "win": 0.2785,
+     "blue_losses": 3.9905,
+     "red_losses": 3.0075,
+     "minutes": 4.2336875,
+     "broke_contact": 0.394,
+     "share_of_fights": {
+      "react_to_contact": 0.9905,
+      "counterfire": 0.452,
+      "shift_sbf": 0.0,
+      "flank": 0.8565,
+      "break_contact": 0.493,
+      "displace": 0.4315,
+      "reorient": 0.2255
+     },
+     "d_win": [
+      -0.0235,
+      -0.04324848636087171,
+      -0.0037515136391282934
+     ],
+     "d_blue_losses": [
+      -0.8195,
+      -0.8727385096634225,
+      -0.7662614903365775
+     ],
+     "d_red_losses": [
+      -0.24,
+      -0.3259967021412404,
+      -0.1540032978587596
+     ]
+    },
+    "latency x2": {
+     "win": 0.36,
+     "blue_losses": 4.302,
+     "red_losses": 3.4865,
+     "minutes": 4.353875,
+     "broke_contact": 0.152,
+     "share_of_fights": {
+      "react_to_contact": 0.991,
+      "counterfire": 0.5015,
+      "shift_sbf": 0.0,
+      "flank": 0.4285,
+      "break_contact": 0.2235,
+      "displace": 0.3665,
+      "reorient": 0.038
+     },
+     "d_win": [
+      0.058,
+      0.038072873071355956,
+      0.07792712692864405
+     ],
+     "d_blue_losses": [
+      -0.508,
+      -0.5564778732440825,
+      -0.4595221267559175
+     ],
+     "d_red_losses": [
+      0.239,
+      0.15900627508229054,
+      0.31899372491770944
+     ]
+    },
+    "break_loss_frac=0.6": {
+     "win": 0.4265,
+     "blue_losses": 4.3835,
+     "red_losses": 3.666,
+     "minutes": 4.407125,
+     "broke_contact": 0.0285,
+     "share_of_fights": {
+      "react_to_contact": 0.9915,
+      "counterfire": 0.4875,
+      "shift_sbf": 0.0,
+      "flank": 0.715,
+      "break_contact": 0.0415,
+      "displace": 0.445,
+      "reorient": 0.2115
+     },
+     "d_win": [
+      0.1245,
+      0.10407926776495349,
+      0.1449207322350465
+     ],
+     "d_blue_losses": [
+      -0.4265,
+      -0.47487195190668907,
+      -0.3781280480933109
+     ],
+     "d_red_losses": [
+      0.4185,
+      0.33644898873495144,
+      0.5005510112650485
+     ]
+    }
+   }
+  },
+  "Maneuver/Late": {
+   "off": {
+    "win": 0.6435,
+    "blue_losses": 3.4065,
+    "red_losses": 5.0415,
+    "minutes": 4.46325,
+    "broke_contact": 0.0,
+    "share_of_fights": {
+     "react_to_contact": 0.0,
+     "counterfire": 0.0,
+     "shift_sbf": 0.0,
+     "flank": 0.0,
+     "break_contact": 0.0,
+     "displace": 0.0,
+     "reorient": 0.0
+    }
+   },
+   "both": {
+    "win": 0.787,
+    "blue_losses": 2.696,
+    "red_losses": 5.5455,
+    "minutes": 4.48675,
+    "broke_contact": 0.0525,
+    "share_of_fights": {
+     "react_to_contact": 0.921,
+     "counterfire": 0.581,
+     "shift_sbf": 0.0,
+     "flank": 0.275,
+     "break_contact": 0.1015,
+     "displace": 0.6065,
+     "reorient": 0.0485
+    },
+    "d_win": [
+     0.1435,
+     0.124547986865567,
+     0.16245201313443297
+    ],
+    "d_blue_losses": [
+     -0.7105,
+     -0.7653697769808412,
+     -0.6556302230191589
+    ],
+    "d_red_losses": [
+     0.504,
+     0.44602582031816806,
+     0.5619741796818319
+    ]
+   },
+   "blue_only": {
+    "win": 0.7425,
+    "blue_losses": 2.9495,
+    "red_losses": 5.417,
+    "minutes": 4.4520625,
+    "broke_contact": 0.0475,
+    "share_of_fights": {
+     "react_to_contact": 0.927,
+     "counterfire": 0.5965,
+     "shift_sbf": 0.0,
+     "flank": 0.287,
+     "break_contact": 0.122,
+     "displace": 0.0,
+     "reorient": 0.0
+    },
+    "d_win": [
+     0.099,
+     0.08080898187834158,
+     0.11719101812165843
+    ],
+    "d_blue_losses": [
+     -0.457,
+     -0.5052437257538072,
+     -0.4087562742461928
+    ],
+    "d_red_losses": [
+     0.3755,
+     0.3221428670835534,
+     0.4288571329164466
+    ]
+   },
+   "red_only": {
+    "win": 0.7155,
+    "blue_losses": 3.1375,
+    "red_losses": 5.234,
+    "minutes": 4.4995,
+    "broke_contact": 0.0,
+    "share_of_fights": {
+     "react_to_contact": 0.0,
+     "counterfire": 0.0,
+     "shift_sbf": 0.0,
+     "flank": 0.0,
+     "break_contact": 0.0,
+     "displace": 0.623,
+     "reorient": 0.0
+    },
+    "d_win": [
+     0.072,
+     0.05900942066439009,
+     0.0849905793356099
+    ],
+    "d_blue_losses": [
+     -0.269,
+     -0.306445161988091,
+     -0.231554838011909
+    ],
+    "d_red_losses": [
+     0.1925,
+     0.15802599054455235,
+     0.22697400945544766
+    ]
+   },
+   "chains": {
+    "p_flank": 0.275,
+    "p_reorient_given_flank": 0.17636363636363636,
+    "reorient_without_flank": 0,
+    "p_displace": 0.6065,
+    "p_shift_sbf": 0.0,
+    "p_shift_after_displace_given_shift": null,
+    "win_given_flank": 0.6290909090909091,
+    "win_given_flank_and_reorient": 0.6907216494845361
+   },
+   "only": {
+    "react_to_contact": {
+     "win": 0.7845,
+     "blue_losses": 2.957,
+     "red_losses": 5.504,
+     "minutes": 4.451375,
+     "broke_contact": 0.0,
+     "share_of_fights": {
+      "react_to_contact": 0.926,
+      "counterfire": 0.0,
+      "shift_sbf": 0.0,
+      "flank": 0.0,
+      "break_contact": 0.0,
+      "displace": 0.0,
+      "reorient": 0.0
+     },
+     "d_win": [
+      0.141,
+      0.1232408929549296,
+      0.15875910704507037
+     ],
+     "d_blue_losses": [
+      -0.4495,
+      -0.4965192308953307,
+      -0.40248076910466934
+     ],
+     "d_red_losses": [
+      0.4625,
+      0.40933962303428295,
+      0.5156603769657171
+     ]
+    },
+    "counterfire": {
+     "win": 0.642,
+     "blue_losses": 3.407,
+     "red_losses": 5.0425,
+     "minutes": 4.4683125,
+     "broke_contact": 0.0,
+     "share_of_fights": {
+      "react_to_contact": 0.0,
+      "counterfire": 0.6525,
+      "shift_sbf": 0.0,
+      "flank": 0.0,
+      "break_contact": 0.0,
+      "displace": 0.0,
+      "reorient": 0.0
+     },
+     "d_win": [
+      -0.0015,
+      -0.0098748057005375,
+      0.006874805700537501
+     ],
+     "d_blue_losses": [
+      0.0005,
+      -0.02072818608563333,
+      0.02172818608563333
+     ],
+     "d_red_losses": [
+      0.001,
+      -0.01894462236275804,
+      0.020944622362758042
+     ]
+    },
+    "shift_sbf": {
+     "win": 0.6435,
+     "blue_losses": 3.4065,
+     "red_losses": 5.0415,
+     "minutes": 4.46325,
+     "broke_contact": 0.0,
+     "share_of_fights": {
+      "react_to_contact": 0.0,
+      "counterfire": 0.0,
+      "shift_sbf": 0.0,
+      "flank": 0.0,
+      "break_contact": 0.0,
+      "displace": 0.0,
+      "reorient": 0.0
+     },
+     "d_win": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "d_blue_losses": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "d_red_losses": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "flank": {
+     "win": 0.643,
+     "blue_losses": 3.4075,
+     "red_losses": 5.04,
+     "minutes": 4.4616875,
+     "broke_contact": 0.0,
+     "share_of_fights": {
+      "react_to_contact": 0.0,
+      "counterfire": 0.0,
+      "shift_sbf": 0.0,
+      "flank": 0.256,
+      "break_contact": 0.0,
+      "displace": 0.0,
+      "reorient": 0.0
+     },
+     "d_win": [
+      -0.0005,
+      -0.002197661615472392,
+      0.001197661615472392
+     ],
+     "d_blue_losses": [
+      0.001,
+      -0.000959963984540054,
+      0.002959963984540054
+     ],
+     "d_red_losses": [
+      -0.0015,
+      -0.003196529274765803,
+      0.00019652927476580297
+     ]
+    },
+    "break_contact": {
+     "win": 0.63,
+     "blue_losses": 3.393,
+     "red_losses": 5.0075,
+     "minutes": 4.4790625,
+     "broke_contact": 0.022,
+     "share_of_fights": {
+      "react_to_contact": 0.0,
+      "counterfire": 0.0,
+      "shift_sbf": 0.0,
+      "flank": 0.0,
+      "break_contact": 0.1235,
+      "displace": 0.0,
+      "reorient": 0.0
+     },
+     "d_win": [
+      -0.0135,
+      -0.02019398931539314,
+      -0.0068060106846068585
+     ],
+     "d_blue_losses": [
+      -0.0135,
+      -0.023622262623486982,
+      -0.003377737376513019
+     ],
+     "d_red_losses": [
+      -0.034,
+      -0.04654108517111177,
+      -0.02145891482888823
+     ]
+    },
+    "displace": {
+     "win": 0.7155,
+     "blue_losses": 3.1375,
+     "red_losses": 5.234,
+     "minutes": 4.4995,
+     "broke_contact": 0.0,
+     "share_of_fights": {
+      "react_to_contact": 0.0,
+      "counterfire": 0.0,
+      "shift_sbf": 0.0,
+      "flank": 0.0,
+      "break_contact": 0.0,
+      "displace": 0.623,
+      "reorient": 0.0
+     },
+     "d_win": [
+      0.072,
+      0.05900942066439009,
+      0.0849905793356099
+     ],
+     "d_blue_losses": [
+      -0.269,
+      -0.306445161988091,
+      -0.231554838011909
+     ],
+     "d_red_losses": [
+      0.1925,
+      0.15802599054455235,
+      0.22697400945544766
+     ]
+    },
+    "reorient": {
+     "win": 0.6435,
+     "blue_losses": 3.4065,
+     "red_losses": 5.0415,
+     "minutes": 4.46325,
+     "broke_contact": 0.0,
+     "share_of_fights": {
+      "react_to_contact": 0.0,
+      "counterfire": 0.0,
+      "shift_sbf": 0.0,
+      "flank": 0.0,
+      "break_contact": 0.0,
+      "displace": 0.0,
+      "reorient": 0.0
+     },
+     "d_win": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "d_blue_losses": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "d_red_losses": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "without": {
+    "react_to_contact": {
+     "win": 0.7005,
+     "blue_losses": 3.101,
+     "red_losses": 5.225,
+     "minutes": 4.53,
+     "broke_contact": 0.0315,
+     "share_of_fights": {
+      "react_to_contact": 0.0,
+      "counterfire": 0.6335,
+      "shift_sbf": 0.0,
+      "flank": 0.246,
+      "break_contact": 0.1185,
+      "displace": 0.639,
+      "reorient": 0.0425
+     },
+     "d_win": [
+      0.057,
+      0.04228020047707717,
+      0.07171979952292283
+     ],
+     "d_blue_losses": [
+      -0.3055,
+      -0.3466267994346593,
+      -0.2643732005653407
+     ],
+     "d_red_losses": [
+      0.1835,
+      0.14463976930515354,
+      0.22236023069484645
+     ]
+    },
+    "counterfire": {
+     "win": 0.7855,
+     "blue_losses": 2.707,
+     "red_losses": 5.534,
+     "minutes": 4.4785,
+     "broke_contact": 0.052,
+     "share_of_fights": {
+      "react_to_contact": 0.918,
+      "counterfire": 0.0,
+      "shift_sbf": 0.0,
+      "flank": 0.2775,
+      "break_contact": 0.1055,
+      "displace": 0.5935,
+      "reorient": 0.0505
+     },
+     "d_win": [
+      0.142,
+      0.12320436620367736,
+      0.1607956337963226
+     ],
+     "d_blue_losses": [
+      -0.6995,
+      -0.7534961848206315,
+      -0.6455038151793685
+     ],
+     "d_red_losses": [
+      0.4925,
+      0.43590185903406703,
+      0.549098140965933
+     ]
+    },
+    "shift_sbf": {
+     "win": 0.787,
+     "blue_losses": 2.696,
+     "red_losses": 5.5455,
+     "minutes": 4.48675,
+     "broke_contact": 0.0525,
+     "share_of_fights": {
+      "react_to_contact": 0.921,
+      "counterfire": 0.581,
+      "shift_sbf": 0.0,
+      "flank": 0.275,
+      "break_contact": 0.1015,
+      "displace": 0.6065,
+      "reorient": 0.0485
+     },
+     "d_win": [
+      0.1435,
+      0.124547986865567,
+      0.16245201313443297
+     ],
+     "d_blue_losses": [
+      -0.7105,
+      -0.7653697769808412,
+      -0.6556302230191589
+     ],
+     "d_red_losses": [
+      0.504,
+      0.44602582031816806,
+      0.5619741796818319
+     ]
+    },
+    "flank": {
+     "win": 0.7845,
+     "blue_losses": 2.7035,
+     "red_losses": 5.5445,
+     "minutes": 4.49975,
+     "broke_contact": 0.052,
+     "share_of_fights": {
+      "react_to_contact": 0.921,
+      "counterfire": 0.581,
+      "shift_sbf": 0.0,
+      "flank": 0.0,
+      "break_contact": 0.105,
+      "displace": 0.6085,
+      "reorient": 0.0
+     },
+     "d_win": [
+      0.141,
+      0.12193620868176691,
+      0.16006379131823306
+     ],
+     "d_blue_losses": [
+      -0.703,
+      -0.7579065604238379,
+      -0.6480934395761621
+     ],
+     "d_red_losses": [
+      0.503,
+      0.44482716059294664,
+      0.5611728394070534
+     ]
+    },
+    "break_contact": {
+     "win": 0.8285,
+     "blue_losses": 2.711,
+     "red_losses": 5.6215,
+     "minutes": 4.4875625,
+     "broke_contact": 0.0,
+     "share_of_fights": {
+      "react_to_contact": 0.921,
+      "counterfire": 0.583,
+      "shift_sbf": 0.0,
+      "flank": 0.269,
+      "break_contact": 0.0,
+      "displace": 0.6055,
+      "reorient": 0.0555
+     },
+     "d_win": [
+      0.185,
+      0.16631002284140156,
+      0.20368997715859843
+     ],
+     "d_blue_losses": [
+      -0.6955,
+      -0.7503363200583272,
+      -0.6406636799416728
+     ],
+     "d_red_losses": [
+      0.58,
+      0.520672368394418,
+      0.6393276316055819
+     ]
+    },
+    "displace": {
+     "win": 0.745,
+     "blue_losses": 2.9425,
+     "red_losses": 5.4225,
+     "minutes": 4.451125,
+     "broke_contact": 0.048,
+     "share_of_fights": {
+      "react_to_contact": 0.927,
+      "counterfire": 0.5965,
+      "shift_sbf": 0.0,
+      "flank": 0.287,
+      "break_contact": 0.122,
+      "displace": 0.0,
+      "reorient": 0.0425
+     },
+     "d_win": [
+      0.1015,
+      0.08330904790315566,
+      0.11969095209684436
+     ],
+     "d_blue_losses": [
+      -0.464,
+      -0.5123541954808185,
+      -0.4156458045191815
+     ],
+     "d_red_losses": [
+      0.381,
+      0.32724209125995535,
+      0.43475790874004466
+     ]
+    },
+    "reorient": {
+     "win": 0.7845,
+     "blue_losses": 2.703,
+     "red_losses": 5.5415,
+     "minutes": 4.4950625,
+     "broke_contact": 0.052,
+     "share_of_fights": {
+      "react_to_contact": 0.921,
+      "counterfire": 0.581,
+      "shift_sbf": 0.0,
+      "flank": 0.275,
+      "break_contact": 0.104,
+      "displace": 0.608,
+      "reorient": 0.0
+     },
+     "d_win": [
+      0.141,
+      0.12193620868176691,
+      0.16006379131823306
+     ],
+     "d_blue_losses": [
+      -0.7035,
+      -0.7584379939071595,
+      -0.6485620060928405
+     ],
+     "d_red_losses": [
+      0.5,
+      0.4419924174151657,
+      0.5580075825848343
+     ]
+    }
+   },
+   "sensitivity": {
+    "displace_s=30": {
+     "win": 0.773,
+     "blue_losses": 2.768,
+     "red_losses": 5.518,
+     "minutes": 4.4889375,
+     "broke_contact": 0.054,
+     "share_of_fights": {
+      "react_to_contact": 0.9235,
+      "counterfire": 0.587,
+      "shift_sbf": 0.0,
+      "flank": 0.2785,
+      "break_contact": 0.1075,
+      "displace": 0.6065,
+      "reorient": 0.0485
+     },
+     "d_win": [
+      0.1295,
+      0.11050635813653105,
+      0.14849364186346897
+     ],
+     "d_blue_losses": [
+      -0.6385,
+      -0.6935991867054416,
+      -0.5834008132945583
+     ],
+     "d_red_losses": [
+      0.4765,
+      0.41938635189070284,
+      0.5336136481092971
+     ]
+    },
+    "displace_s=120": {
+     "win": 0.7965,
+     "blue_losses": 2.6345,
+     "red_losses": 5.567,
+     "minutes": 4.4820625,
+     "broke_contact": 0.053,
+     "share_of_fights": {
+      "react_to_contact": 0.9185,
+      "counterfire": 0.579,
+      "shift_sbf": 0.0,
+      "flank": 0.274,
+      "break_contact": 0.0985,
+      "displace": 0.6065,
+      "reorient": 0.047
+     },
+     "d_win": [
+      0.153,
+      0.13406405253336134,
+      0.17193594746663865
+     ],
+     "d_blue_losses": [
+      -0.772,
+      -0.8275195633702722,
+      -0.7164804366297278
+     ],
+     "d_red_losses": [
+      0.5255,
+      0.4671069299969667,
+      0.5838930700030333
+     ]
+    },
+    "latency x0.5": {
+     "win": 0.794,
+     "blue_losses": 2.6045,
+     "red_losses": 5.56,
+     "minutes": 4.4761875,
+     "broke_contact": 0.0655,
+     "share_of_fights": {
+      "react_to_contact": 0.918,
+      "counterfire": 0.567,
+      "shift_sbf": 0.0,
+      "flank": 0.454,
+      "break_contact": 0.145,
+      "displace": 0.678,
+      "reorient": 0.139
+     },
+     "d_win": [
+      0.1505,
+      0.13114952543587882,
+      0.16985047456412117
+     ],
+     "d_blue_losses": [
+      -0.802,
+      -0.8586126074414512,
+      -0.7453873925585489
+     ],
+     "d_red_losses": [
+      0.5185,
+      0.4589935512540857,
+      0.5780064487459142
+     ]
+    },
+    "latency x2": {
+     "win": 0.799,
+     "blue_losses": 2.786,
+     "red_losses": 5.567,
+     "minutes": 4.489625,
+     "broke_contact": 0.02,
+     "share_of_fights": {
+      "react_to_contact": 0.923,
+      "counterfire": 0.5865,
+      "shift_sbf": 0.0,
+      "flank": 0.0865,
+      "break_contact": 0.0555,
+      "displace": 0.4835,
+      "reorient": 0.005
+     },
+     "d_win": [
+      0.1555,
+      0.136833441755371,
+      0.174166558244629
+     ],
+     "d_blue_losses": [
+      -0.6205,
+      -0.6728018849033255,
+      -0.5681981150966746
+     ],
+     "d_red_losses": [
+      0.5255,
+      0.4683711792090624,
+      0.5826288207909376
+     ]
+    },
+    "break_loss_frac=0.6": {
+     "win": 0.8255,
+     "blue_losses": 2.71,
+     "red_losses": 5.616,
+     "minutes": 4.487375,
+     "broke_contact": 0.0045,
+     "share_of_fights": {
+      "react_to_contact": 0.921,
+      "counterfire": 0.583,
+      "shift_sbf": 0.0,
+      "flank": 0.2695,
+      "break_contact": 0.0085,
+      "displace": 0.6055,
+      "reorient": 0.0555
+     },
+     "d_win": [
+      0.182,
+      0.1633048311881188,
+      0.20069516881188118
+     ],
+     "d_blue_losses": [
+      -0.6965,
+      -0.7512943912681599,
+      -0.6417056087318401
+     ],
+     "d_red_losses": [
+      0.5745,
+      0.5152396222004546,
+      0.6337603777995454
+     ]
+    }
+   }
+  }
+ },
+ "ranking": {
+  "Early": {
+   "maneuver_minus_sbf_off": [
+    -0.0135,
+    -0.03226912181831013,
+    0.005269121818310135
+   ],
+   "maneuver_minus_sbf_adaptive": [
+    0.0125,
+    -0.003507666444659191,
+    0.028507666444659192
+   ]
+  },
+  "Late": {
+   "maneuver_minus_sbf_off": [
+    -0.055,
+    -0.07606804230958092,
+    -0.033931957690419075
+   ],
+   "maneuver_minus_sbf_adaptive": [
+    0.022,
+    0.0032207319385521987,
+    0.0407792680614478
+   ]
+  }
+ }
+}

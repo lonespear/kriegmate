@@ -67,6 +67,13 @@ AVX-512 code paths off; not yet rerun on Windows).
 > −0.061. So the result is a statement about one plan, and SBF's edge depends on exactly where
 > the tanks sit. Details under [Cell size and the COA ranking](#cell-size-and-the-coa-ranking).
 
+> **Adaptive plans (2026-12-01).** This comparison has both sides execute their plan to the end.
+> When both sides adapt (react to contact, shift the SBF, flank, break contact; Red displaces and
+> reorients; notional triggers, [below](#adaptive-plans)), the ranking against this Late defense
+> **reverses**: Maneuver − SBF goes from −0.055 [−0.076, −0.034] to +0.022 [+0.003, +0.041]
+> (n = 2000, seed 20261201, [`runs/adaptive.json`](runs/adaptive.json)). The worked result is a
+> statement about a fight where nobody adapts.
+
 ---
 
 ## The model at a glance
@@ -100,6 +107,46 @@ Wilson interval and a replication count, from `runs/brigade_table.json`.
 
 ---
 
+## Adaptive plans
+
+By default both sides fight their plan to the end. Switch on adaptive plans
+(`simulate(sc.adaptive_tables(armor), ..., adapt=DOCTRINE)`, or the **Adaptive plans** toggle in
+the app) and each side fights the plan until it goes wrong, then works through action, reaction
+and counteraction from doctrine (FM 3-0, FM 5-0, ATP 3-21.8):
+
+| Side | Drill | Fires when |
+|---|---|---|
+| Blue | react to contact | a nearby friend is suppressed or killed: halt, take cover, resume |
+| Blue | counterfire | a Red team fires and is seen: the next fire mission goes on it |
+| Blue | shift SBF | the SBF has had no target while Red engages, or has lost half its tanks |
+| Blue | flank | the approach is costing units or carriers are pinned before the decision point |
+| Blue | break contact | 40% of fighting units are lost and no infantry is close to the objective |
+| Red | displace | an AT team has been suppressed twice: move to its alternate position |
+| Red | reorient | Red sees Blue infantry on the flank: move to supplementary positions |
+
+Each order waits a decision latency (seconds for a drill, about a minute for a branch). **Every
+trigger and latency is notional.** Off is bit-identical to the calibrated engine
+(`tests/test_adapt.py`).
+
+What it does on the demo ground (n = 2000, both sides adapting vs neither, paired):
+
+| Blue vs Red | P(win) off → on | difference [95%] |
+|---|---|---|
+| SBF vs Early | 0.316 → 0.310 | −0.005 [−0.023, +0.012] |
+| SBF vs Late | 0.699 → 0.765 | +0.067 [+0.050, +0.083] |
+| Maneuver vs Early | 0.302 → 0.323 | +0.021 [+0.001, +0.040] |
+| Maneuver vs Late | 0.643 → 0.787 | +0.143 [+0.125, +0.162] |
+
+Blue losses fall in every case. React to contact is most of the gain; break contact trades wins
+for survivors; Red displacing costs Red more fire than it saves under these values. Against
+Late, adaptation reverses the SBF-over-Maneuver ranking of the worked result. Against Early the
+effect is not robust to the notional latencies. Ablation, sensitivity and the action–reaction
+chains are in
+[technical reference §20](docs/technical-reference.md#20-adaptive-plans-branches-sequels-and-battle-drills).
+Reproduce: `python scripts/adaptive_compare.py` (about 10 minutes).
+
+---
+
 ## What is verified and what is not validated
 
 | Claim | Evidence | Status |
@@ -117,13 +164,15 @@ Wilson interval and a replication count, from `runs/brigade_table.json`.
 | Discretization: 15 s ticks are not converged; 7.5 s and 3.75 s agree at 25 m cells; 25 m and 12.5 m agree at 3.75 s | `runs/convergence.json` | **verified** |
 | The worked result's ranking (SBF ahead) holds at 25, 12.5, 6.25 and 3.125 m for its plan held fixed | `runs/cell_size_pinned.json` | **verified for that plan only**; re-planning on each grid flips it (`runs/cell_size_det.json`) |
 | The aggregate engine, corrected, tracks the entity engine in loss fractions | `runs/rung5/stopped.json` | **false case by case**: agrees to ≈0.01 on average over six company fights, but defender losses miss by ±0.15 depending on the ground; no multiplier pair fits every case |
+| Adaptive plans switched off reproduce the calibrated engine bit for bit, and Red reorients only in answer to a Blue flank | `test_adaptation_off_reproduces_the_planned_fight`, `test_red_reorients_only_in_answer_to_a_blue_flank` | **verified** |
+| Any adaptive-plan trigger, latency, or the effect of adapting | `runs/adaptive.json` | **not validated — notional** |
 | Any parameter value, nation catalog, C2 profile, or resulting P(win) | — | **not validated — notional** |
 | Any statement about a real weapon system, unit, or army | — | **out of scope — do not quote** |
 
-`pytest -q` → **80 passed in 4 min 6 s** (2026-12-01, Linux, Python 3.13,
+`pytest -q` → **97 passed in 4 min 18 s** (2026-12-01, Linux, Python 3.13,
 `requirements-lock.txt`; includes the cutoff-rule, pool, stop-on-empty, same-ground and
 line-of-sight sampling tests, the minimum-count screen test, the synthetic-source tests, and the
-parallel-scoring, resume and rung-5 tests; run while calibration jobs shared the machine). Not
+parallel-scoring, resume and rung-5 tests, and the adaptive-plan tests; four-core cloud Linux machine). Not
 yet rerun on Windows.
 
 **Synthetic rung-1 reference data.** Until real rung-1 data exists, `sim/sources/` builds a
@@ -316,7 +365,7 @@ with the other; it is not validation.
 ```bash
 python -m venv .venv && source .venv/bin/activate     # Python 3.10+; results produced on 3.13
 pip install -r requirements-lock.txt                  # exact versions; requirements.txt has bounds
-python -m pytest -q                                   # 80 tests
+python -m pytest -q                                   # 97 tests
 
 streamlit run app.py                                  # company team, real or synthetic ground
 streamlit run app_brigade.py                          # brigade vs brigade (US / CN / RU / IR)
@@ -327,6 +376,7 @@ python scripts/cell_size.py --plans 0 --pin --jobs 4  # the COA comparison at fo
 python scripts/doe_sobol.py --rung 1 --design 24 --reps 300   # the Sobol table above
 python scripts/brigade_table.py --reps 100            # the brigade pairing table
 python scripts/compare_coas.py                        # Kim-Nelson selection over 8 Blue COAs
+python scripts/adaptive_compare.py                    # adaptive plans on vs off, ablation, chains
 python scripts/calibrate_ladder.py --truth-check 20    # history matching, rungs 1-2
 python scripts/calibrate_ladder.py --rungs 3 4 --resume-from runs/ladder_rung12/state.json --jobs 4  # rungs 3-4
 python scripts/rung_sensitivity.py --rung 3 --out runs/sens3.json   # which rung-3 parameters move outcomes
@@ -388,8 +438,10 @@ Every method below is implemented, unit-tested, and derived in
   which COA wins. For a fixed plan the ranking holds across cell sizes, but levels still move
   (by up to 0.3 in P(win) between 25 m and 3.125 m on one terrain). Read the worked result as
   a statement about its plan.
-- In the entity engine, Red is static: it does not displace, counterattack, or call its own fires.
-  Its only decisions are position and fire discipline (Early/Late).
+- In the entity engine, Red does not counterattack or call its own fires. With adaptive plans
+  off (the default) it is static; with them on it can displace to alternate positions and
+  reorient to a flank, on notional triggers ([§20](docs/technical-reference.md#20-adaptive-plans-branches-sequels-and-battle-drills)).
+  Blue has no reserve to commit, and no phase-line trigger binds in the demo scenario.
 - The entity engine has no obstacles, breaching, smoke, drones, damage states or resupply. The
   brigade engine adds obstacles, breaching and C2 latency, but has no EW, no fixed-wing air and
   no air-defence units (SHORAD is a lethality factor, not a unit). See
@@ -457,7 +509,8 @@ credible first step is rung 1 against published probability-of-hit versus range 
 generic direct-fire weapon. Until a rung is fitted to something outside this repository, the
 project is a methods demonstration.
 
-**Complexity, deferred until the rungs are stable.** Smoke, drones, Red agency, damage states,
+**Complexity, deferred until the rungs are stable.** Smoke, drones, Red agency beyond displacing and reorienting (a counterattack, its own fires), a
+Blue reserve to commit, damage states,
 choice-level logging with a conditional-logit fitter for the target-choice parameters,
 emulator-based implausibility in history matching, and battalion-scale range-gated engagement
 lists. The full list is in
