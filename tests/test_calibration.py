@@ -1,5 +1,6 @@
 """Terrain descriptors, DOE/metamodel, and history-matching tests (kept small to run fast)."""
 import numpy as np
+import pytest
 
 from sim.calibrate import SyntheticReference, coverage_report, history_match, stability_report
 from sim.descriptors import TerrainLibrary, describe, select_terrains, synthetic_design
@@ -247,3 +248,23 @@ def test_rung5_implausibility_and_pool_summary():
     rows = summarize_pool(pool, truth=(0.7, 3.0))
     assert [r["name"] for r in rows] == [s.name for s in SPECS]
     assert rows[0]["inside"] and not rows[1]["inside"] and rows[0]["lo"] == 0.5 and rows[1]["hi"] == 2.5
+
+
+def test_rung5_stops_and_names_the_gap_when_no_pair_fits(monkeypatch):
+    """If no pair of multipliers matches every case, rung 5 stops and says which case and output it
+    missed, instead of returning a box that looks like an answer (same rule as the ladder)."""
+    import scripts.rung5_calibrate as r5
+    ref = [dict(p_win=(0.5, 1e-4), att_loss=(0.40, 1e-4), def_loss=(0.40, 1e-4), minutes=(5.0, 0.01))] * 2
+
+    def fake_jobs(fn, jobs, cs, reps, n_jobs):     # case 0 matches, case 1 is 0.3 off whatever the pair
+        return [[dict(p_win=(0.5, 1e-4), att_loss=(0.40, 1e-4), def_loss=(0.40, 1e-4), minutes=(5.0, 0.01)),
+                 dict(p_win=(0.5, 1e-4), att_loss=(0.40, 1e-4), def_loss=(0.70, 1e-4), minutes=(5.0, 0.01))]
+                for _ in jobs]
+    monkeypatch.setattr(r5, "run_jobs", fake_jobs)
+    with pytest.raises(r5.Rung5Stopped) as e:
+        r5.history_match([None, None], ref, reps=10, m=5, waves=2, seed=0, n_jobs=1, disc_frac=0.05, disc_abs=0.02,
+                         log=lambda *_: None)
+    info = e.value.info
+    assert info["wave"] == 1 and info["min_stat"] > info["cutoff"]
+    assert info["worst_outputs"][0]["case"] == 1 and info["worst_outputs"][0]["metric"] == "def_loss"
+    assert abs(info["gaps_at_best"]["def_loss"][1] - 0.3) < 1e-12 and info["gaps_at_best"]["def_loss"][0] == 0.0

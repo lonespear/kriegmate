@@ -16,7 +16,9 @@ Before the multipliers mean anything the method is checked where the answer is k
     discrepancy term, and the cutoff should rule it out about 5% of the time.
 
 Writes runs/rung5/ (log, waves, pool, recovery, truth check, residuals, manifest) and
-data/aggregation_correction.json, which BrigadeSim loads by default.
+data/aggregation_correction.json, which BrigadeSim loads by default. If a wave of the entity fit
+rules out every pair, the script writes runs/rung5/stopped.json (the best pair, its worst outputs
+and its gap on every case), leaves the correction file as it was, and exits with status 2.
 
 Usage:
   python scripts/rung5_calibrate.py --jobs 4                         # all three steps
@@ -130,6 +132,15 @@ def run_jobs(fn, jobs, cs, reps, n_jobs):
         return list(ex.map(fn, jobs))
 
 
+class Rung5Stopped(Exception):
+    """Every candidate in a wave was ruled out; carries what the best candidate missed."""
+
+    def __init__(self, info):
+        super().__init__(f"rung 5 wave {info['wave']}: every candidate ruled out (smallest statistic "
+                         f"{info['min_stat']:.2f} vs cutoff {info['cutoff']:.2f})")
+        self.info = info
+
+
 def history_match(cs, ref, *, reps, m, waves, seed, n_jobs, disc_frac, disc_abs, alpha=0.05, log=print):
     """Waves of history matching over the two multipliers. Returns (waves, pool rows, pool stats)."""
     box = np.array([[0.0, 1.0]] * len(SPECS))
@@ -143,8 +154,15 @@ def history_match(cs, ref, *, reps, m, waves, seed, n_jobs, disc_frac, disc_abs,
             st[i], cut[i], ok[i] = rule_statistic(implausibilities(o, ref, MATCHED, disc_frac, disc_abs).values(),
                                                   "bonferroni", alpha)
         if not ok.any():
-            raise SystemExit(f"rung 5 wave {w + 1}: every candidate ruled out (smallest statistic {st.min():.2f} "
-                             f"vs cutoff {np.median(cut):.2f}); the aggregate engine cannot match the reference")
+            b = int(np.argmin(st))
+            Ib = implausibilities(res[b], ref, MATCHED, disc_frac, disc_abs)
+            raise Rung5Stopped(dict(
+                wave=w + 1, n_points=m, min_stat=float(st[b]), cutoff=float(np.median(cut)),
+                disc_frac=disc_frac, disc_abs=disc_abs, best=[float(v) for v in thetas[b]],
+                worst_outputs=[dict(case=c, metric=k, I=float(v)) for (c, k), v in
+                               sorted(Ib.items(), key=lambda kv: -kv[1])[:4]],
+                gaps_at_best={m_: [float(o[m_][0] - r[m_][0]) for o, r in zip(res[b], ref)] for m_ in REPORTED},
+                stat_by_point=[dict(scale=[float(v) for v in th], stat=float(s_)) for th, s_ in zip(thetas, st)]))
         Un = U[ok]
         lo, hi = Un.min(0), Un.max(0)
         width = np.maximum(hi - lo, 0.05)
@@ -173,6 +191,14 @@ def summarize_pool(pool, truth=None):
             r.update(truth=truth[j], inside=bool(col.min() <= truth[j] <= col.max()))
         rows.append(r)
     return rows
+
+
+def write_manifest(a, t0, stopped=False):
+    t = company_terrains(1)[0]
+    save_manifest(make_manifest(entity_params(NATIONS["US"], NATIONS["RU"]), a.seed, t, COMPANY,
+                                extra=dict(script="scripts/rung5_calibrate.py", args=vars(a), true_scale=TRUE_SCALE,
+                                           pairs=PAIRS, stopped=stopped, minutes=round((time.time() - t0) / 60, 1))),
+                  os.path.join(a.out_dir, "manifest.json"))
 
 
 def main():
@@ -245,8 +271,23 @@ def main():
         log("raw gaps (aggregate - entity, kill_scale 1, 1): " + ", ".join(
             f"{m} {np.mean([o[m][0] - r[m][0] for o, r in zip(raw, ref)]):+.3f}" for m in REPORTED))
         log(f"entity fit: history match against the entity engine (discrepancy {a.disc_frac} x ref + {a.disc_abs})")
-        waves, pool, stats = history_match(cs, ref, reps=a.reps, m=a.design, waves=a.waves, seed=a.seed + 1,
-                                           n_jobs=a.jobs, disc_frac=a.disc_frac, disc_abs=a.disc_abs, log=log)
+        try:
+            waves, pool, stats = history_match(cs, ref, reps=a.reps, m=a.design, waves=a.waves, seed=a.seed + 1,
+                                               n_jobs=a.jobs, disc_frac=a.disc_frac, disc_abs=a.disc_abs, log=log)
+        except Rung5Stopped as e:
+            # no pair of multipliers matches every case: record why, keep the shipped correction, stop
+            info = dict(e.info, cases=[c["name"] for c in cs],
+                        reference={c["name"]: {m: r[m][0] for m in REPORTED} for c, r in zip(cs, ref)},
+                        raw_gaps={m: float(np.mean([o[m][0] - r[m][0] for o, r in zip(raw, ref)])) for m in REPORTED})
+            log(f"STOPPED: {e}; best pair kill_scale_att {info['best'][0]:.3f}, kill_scale_def {info['best'][1]:.3f}")
+            for m in MATCHED:
+                log(f"  {m} gap at that pair by case (aggregate - entity): " + ", ".join(
+                    f"{n} {g:+.3f}" for n, g in zip(info["cases"], info["gaps_at_best"][m])))
+            log(f"{a.correction} left unchanged")
+            json.dump(info, open(os.path.join(a.out_dir, "stopped.json"), "w"), indent=1)
+            write_manifest(a, t0, stopped=True)
+            log_f.close()
+            sys.exit(2)
         best = pool[int(np.argmin(stats))]
         fit = summarize_pool(pool)
         # residuals at the best pair, with a fresh seed and more replications
@@ -274,11 +315,7 @@ def main():
                        disc_frac=a.disc_frac, disc_abs=a.disc_abs, run=a.out_dir),
                   open(a.correction, "w"), indent=1)
         log(f"wrote {a.correction}")
-    t = company_terrains(1)[0]
-    save_manifest(make_manifest(entity_params(NATIONS["US"], NATIONS["RU"]), a.seed, t, COMPANY,
-                                extra=dict(script="scripts/rung5_calibrate.py", args=vars(a), true_scale=TRUE_SCALE,
-                                           pairs=PAIRS, minutes=round((time.time() - t0) / 60, 1))),
-                  os.path.join(a.out_dir, "manifest.json"))
+    write_manifest(a, t0)
     log(f"done in {(time.time() - t0) / 60:.1f} min; wrote {a.out_dir}")
 
 
