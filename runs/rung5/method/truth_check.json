@@ -1,0 +1,12 @@
+{
+ "k": 100,
+ "n_outputs": 12,
+ "mean_I2": 0.9279561071608562,
+ "rejected": 3,
+ "rate": 0.03,
+ "over_3_by_metric": {
+  "att_loss": 2,
+  "def_loss": 1
+ },
+ "cutoff": 3.0
+}
