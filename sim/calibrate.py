@@ -265,6 +265,47 @@ def _reference_outcomes(terrains, vignettes, reference, n_reps=None, min_count=M
     return refs
 
 
+# Parallel evaluation. Each candidate point already has its own seed, so running points in worker
+# processes gives exactly the same numbers as running them one after another; n_jobs only changes
+# the wall-clock time. The terrains and reference outcomes are handed to each worker once.
+_WORKER = {}
+
+
+def _worker_init(terrains, refs, n_reps, n_plans, disc_frac, disc_abs):
+    _WORKER.update(terrains=terrains, refs=refs, n_reps=n_reps, n_plans=n_plans, disc_frac=disc_frac,
+                   disc_abs=disc_abs)
+
+
+def _resolve_refs(r, terrains, n_reps):
+    """A point's own reference: outcomes as given, or a callable (the truth check's fresh synthetic
+    reference) that builds them, so the expensive reference runs happen in the workers too."""
+    return r(terrains, n_reps) if callable(r) else r
+
+
+def _worker_eval(job):
+    P, seed, refs = job
+    w = _WORKER
+    refs = _resolve_refs(refs, w["terrains"], w["n_reps"]) if refs is not None else w["refs"]
+    return point_implausibilities(P, w["terrains"], refs, w["n_reps"], seed, w["n_plans"], w["disc_frac"],
+                                  w["disc_abs"])
+
+
+def evaluate_points(Ps, seeds, terrains, refs, n_reps, n_plans=3, disc_frac=0.05, disc_abs=0.02, n_jobs=1,
+                    refs_each=None):
+    """point_implausibilities for a list of parameter dicts, in n_jobs worker processes.
+    refs_each: optional list of per-point reference outcomes, or callables (terrains, n_reps) -> outcomes
+    (the truth check's fresh references)."""
+    refs_each = refs_each or [None] * len(Ps)
+    if n_jobs <= 1 or len(Ps) <= 1:
+        return [point_implausibilities(P, terrains, _resolve_refs(r, terrains, n_reps) if r is not None else refs,
+                                       n_reps, s, n_plans, disc_frac, disc_abs)
+                for P, s, r in zip(Ps, seeds, refs_each)]
+    from concurrent.futures import ProcessPoolExecutor
+    with ProcessPoolExecutor(max_workers=n_jobs, initializer=_worker_init,
+                             initargs=(terrains, refs, n_reps, n_plans, disc_frac, disc_abs)) as ex:
+        return list(ex.map(_worker_eval, list(zip(Ps, seeds, refs_each))))
+
+
 def point_implausibilities(P, terrains, refs, n_reps, seed, n_plans=3, disc_frac=0.05, disc_abs=0.02):
     """Implausibility of every reference output at one parameter dict P.
 
@@ -284,7 +325,8 @@ def point_implausibilities(P, terrains, refs, n_reps, seed, n_plans=3, disc_frac
 
 def history_match(rung, specs, P_base, terrains, vignettes, reference, n_reps=300, m=60,
                   waves=3, threshold=3.0, disc_frac=0.05, seed=0, log=print, shrink_floor=0.05,
-                  n_plans=3, rule="bonferroni", alpha=0.05, carry=None, disc_abs=0.02, min_count=MIN_COUNT):
+                  n_plans=3, rule="bonferroni", alpha=0.05, carry=None, disc_abs=0.02, min_count=MIN_COUNT,
+                  n_jobs=1):
     """Run `waves` waves of history matching at one rung.
 
     terrains: dict terrain_key -> Terrain (training set). vignettes: list of Vignette at this rung.
@@ -296,6 +338,7 @@ def history_match(rung, specs, P_base, terrains, vignettes, reference, n_reps=30
     uncertainty is carried into this rung's test instead of being fixed at one point.
     seed: int or sequence of ints (SeedSequence entropy); every run gets its own seed.
     min_count: minimum-count screen for ratio outputs (see screened_out); 0 turns it off.
+    n_jobs: worker processes for the candidates of a wave (same results as 1, faster).
     Raises NoPlausibleParameters if a wave rules out every candidate.
     Returns list of Wave.
     """
@@ -316,9 +359,10 @@ def history_match(rung, specs, P_base, terrains, vignettes, reference, n_reps=30
         per_output = {}
         implaus, stat, cutoff = np.zeros(m), np.zeros(m), np.zeros(m)
         nroy = np.zeros(m, bool)
-        for i, th in enumerate(thetas):
-            P = apply_theta(apply_named(P_base, lower_names, lower[i]), specs, th)
-            Is = point_implausibilities(P, terrains, refs, n_reps, ent + [w, 2, i], n_plans, disc_frac, disc_abs)
+        Ps = [apply_theta(apply_named(P_base, lower_names, lower[i]), specs, th) for i, th in enumerate(thetas)]
+        all_Is = evaluate_points(Ps, [ent + [w, 2, i] for i in range(m)], terrains, refs, n_reps, n_plans,
+                                 disc_frac, disc_abs, n_jobs)
+        for i, Is in enumerate(all_Is):
             for key, I in Is.items():
                 per_output.setdefault(key, np.full(m, np.nan))[i] = I
             implaus[i] = max(Is.values()) if Is else 0.0
@@ -365,14 +409,22 @@ def pool_from_waves(waves, lower_names, specs):
 
 def run_ladder(rungs, terrains, reference, lib_specs, *, n_reps=300, m=60, waves=3, seed=0,
                log=print, P0=None, half=1500.0, rule="bonferroni", alpha=0.05, n_plans=3,
-               disc_frac=0.05, disc_abs=0.02, min_count=MIN_COUNT):
+               disc_frac=0.05, disc_abs=0.02, min_count=MIN_COUNT, start=None, n_jobs=1):
     """Climb the ladder. At each rung only that rung's parameters are free; each candidate is run
     with lower-rung values drawn from the pool of vectors not ruled out below, and the vectors not
     ruled out at this rung (with the lower values they used) become the pool for the next rung.
-    Stops by raising NoPlausibleParameters if a rung rules out every candidate. Returns LadderState."""
+    Stops by raising NoPlausibleParameters if a rung rules out every candidate. Returns LadderState.
+    start: a LadderState from rungs already climbed (load_state): the climb carries its pool up
+    instead of starting from the defaults, so rungs 3 and 4 can be climbed on top of a saved rung 1-2
+    run without redoing it. Its waves are kept in the returned state."""
     from .vignettes import FREE, rung_vignettes
-    state = LadderState(P=P0 or default_params())
-    P_base = state.P
+    if start is not None:
+        state = LadderState(P=start.P, waves=list(start.waves), fixed=dict(start.fixed), names=list(start.names),
+                            pool=np.asarray(start.pool, float))
+        P_base = P0 or default_params()
+    else:
+        state = LadderState(P=P0 or default_params())
+        P_base = state.P
     for rung in rungs:
         specs = FREE[rung]
         carry = (state.names, state.pool) if state.names else None
@@ -381,7 +433,7 @@ def run_ladder(rungs, terrains, reference, lib_specs, *, n_reps=300, m=60, waves
         ws = history_match(rung, specs, P_base, terrains, rung_vignettes(rung, half), reference,
                            n_reps=n_reps, m=m, waves=waves, seed=_entropy(seed) + [rung], log=log,
                            rule=rule, alpha=alpha, carry=carry, n_plans=n_plans, disc_frac=disc_frac,
-                           disc_abs=disc_abs, min_count=min_count)
+                           disc_abs=disc_abs, min_count=min_count, n_jobs=n_jobs)
         state.waves.extend(ws)
         state.names, state.pool, stats = pool_from_waves(ws, state.names, specs)
         best = state.pool[int(np.argmin(stats))]
@@ -394,9 +446,25 @@ def run_ladder(rungs, terrains, reference, lib_specs, *, n_reps=300, m=60, waves
 
 
 # ---------------------------------------------------------------- diagnostics
+@dataclass
+class _FreshRef:
+    """A fresh synthetic reference for one truth check, built where it is used (picklable)."""
+    cls: type
+    P: dict
+    n: int
+    seed: list
+    n_plans: int
+    vigs: list
+    min_count: int
+
+    def __call__(self, terrains, n_reps):
+        ref = self.cls(self.P, n=self.n, seed=self.seed, n_plans=self.n_plans)
+        return _reference_outcomes(terrains, self.vigs, ref, n_reps, self.min_count)
+
+
 def truth_rejection(P_true, rung, terrains, reference, *, n_reps=300, k=20, seed=0, half=1500.0,
                     n_plans=3, disc_frac=0.05, disc_abs=0.02, alpha=0.05, rules=CUTOFF_RULES, log=print,
-                    fresh_reference=False, min_count=MIN_COUNT, first=0):
+                    fresh_reference=False, min_count=MIN_COUNT, first=0, n_jobs=1):
     """Check the cutoff rule where the answer is known: evaluate the true parameters k times with
     independent Monte Carlo seeds against a synthetic reference, and count how often each rule
     would rule the truth out. A sound rule rules it out at most about alpha of the time.
@@ -418,14 +486,15 @@ def truth_rejection(P_true, rung, terrains, reference, *, n_reps=300, k=20, seed
     out = dict(rung=rung, k=k, n_reps=n_reps, disc_frac=disc_frac, disc_abs=disc_abs, alpha=alpha,
                fresh_reference=bool(fresh_reference), min_count=min_count, first=first)
     I2, n_out, rej, over3 = [], 0, {r: 0 for r in rules}, {}
-    for j in range(first, first + k):
-        if fresh_reference:
-            ref_j = type(reference)(reference.P, n=reference.n,
-                                    seed=[*np.atleast_1d(reference.seed).tolist(), 31, j],
-                                    n_plans=reference.n_plans)
-            refs = _reference_outcomes(terrains, vigs, ref_j, n_reps, min_count)
-        Is = point_implausibilities(P_true, terrains, refs, n_reps, _entropy(seed) + [rung, 9, j],
-                                    n_plans, disc_frac, disc_abs)
+    idx = list(range(first, first + k))
+    refs_each = None
+    if fresh_reference:
+        refs_each = [_FreshRef(type(reference), reference.P, reference.n,
+                               [*np.atleast_1d(reference.seed).tolist(), 31, j], reference.n_plans, vigs, min_count)
+                     for j in idx]
+    all_Is = evaluate_points([P_true] * k, [_entropy(seed) + [rung, 9, j] for j in idx], terrains, refs, n_reps,
+                             n_plans, disc_frac, disc_abs, n_jobs, refs_each)
+    for Is in all_Is:
         vals = list(Is.values())
         n_out = len(vals)
         I2.extend(v * v for v in vals)
@@ -539,3 +608,18 @@ def save_state(state, path):
                                rule=w.rule, cutoff=None if w.cutoff is None else float(np.median(w.cutoff)),
                                min_stat=None if w.stat is None else float(w.stat.min()))
                           for w in state.waves]), open(path, "w"), indent=1)
+
+
+def load_state(path):
+    """Read a state.json written by save_state back into a LadderState, so a climb can continue
+    from it (run_ladder(..., start=load_state(path))). Waves come back as summaries only: their
+    rung and not-ruled-out box, enough for reporting, not their per-point implausibilities."""
+    d = json.load(open(path))
+    P = default_params()
+    for k, v in d["P"].items():
+        ref = P.get(k)
+        P[k] = np.array(v, float) if isinstance(ref, np.ndarray) else tuple(v) if isinstance(ref, tuple) else v
+    waves = [Wave(w["rung"], None, None, np.array([w["min_implaus"]]), {}, np.ones(w["n_nroy"], bool),
+                  np.array(w["nroy_box"]), w["n_reps"], rule=w.get("rule", "bonferroni")) for w in d["waves"]]
+    return LadderState(P=P, waves=waves, fixed={k: tuple(v) for k, v in d["fixed"].items()},
+                       names=list(d["names"]), pool=np.array(d["pool"], float))

@@ -1,5 +1,6 @@
 """Terrain descriptors, DOE/metamodel, and history-matching tests (kept small to run fast)."""
 import numpy as np
+import pytest
 
 from sim.calibrate import SyntheticReference, coverage_report, history_match, stability_report
 from sim.descriptors import TerrainLibrary, describe, select_terrains, synthetic_design
@@ -190,3 +191,80 @@ def test_minimum_count_screen_drops_hit_rates_with_too_few_hits_or_misses():
     expect = {m for m in screened_out(ref.counts("t", t["t"], vigs[0]), 40, 10) if np.isfinite(z_full[m])}
     assert set(z_full) - set(z_few) == set(expect)
     assert "p_win" in z_few                     # non-ratio outputs are never screened
+
+
+def test_points_give_the_same_numbers_in_parallel():
+    """Each candidate (and each fresh reference in the truth check) has its own seed, so running them
+    in worker processes changes the wall-clock time and nothing else."""
+    from sim.calibrate import SyntheticReference, truth_rejection
+    t = {"t": synthetic_terrain(half=1500.0, seed=0)}
+    ref = SyntheticReference(default_params(), n=40, seed=5, n_plans=1)
+    kw = dict(n_reps=30, k=3, n_plans=1, disc_frac=0.0, disc_abs=0.0, log=lambda *_: None, fresh_reference=True)
+    one = truth_rejection(ref.P, 1, t, ref, n_jobs=1, **kw)
+    two = truth_rejection(ref.P, 1, t, ref, n_jobs=2, **kw)
+    assert one["mean_I2"] == two["mean_I2"] and one["rejected"] == two["rejected"]
+    ws1 = history_match(1, FREE[1], default_params(), t, rung_vignettes(1), _VagueReference(), n_reps=20, m=4,
+                        waves=1, seed=3, log=lambda *_: None, n_jobs=1)
+    ws2 = history_match(1, FREE[1], default_params(), t, rung_vignettes(1), _VagueReference(), n_reps=20, m=4,
+                        waves=1, seed=3, log=lambda *_: None, n_jobs=2)
+    for key in ws1[0].per_output:
+        assert np.array_equal(ws1[0].per_output[key], ws2[0].per_output[key])
+
+
+def test_ladder_resumes_from_a_saved_state(tmp_path):
+    """Rungs 3 and 4 climb on top of a saved rung 1-2 run: the saved pool is carried up, so every
+    rung-3 candidate runs with a saved lower-rung row, and the new pool has every column."""
+    from sim.calibrate import LadderState, load_state, run_ladder, save_state
+    names = [s.name for r in (1, 2) for s in FREE[r]]
+    pool = np.array([[2.5e-4, 5e-4, 0.7, 0.5, 3.0, 2.5, 1.2, 1.0, 0.5, 0.45],
+                     [3.0e-4, 6e-4, 0.6, 0.6, 2.0, 2.0, 1.0, 1.5, 0.4, 0.5]])
+    P = apply_theta(default_params(), FREE[1] + FREE[2], pool[0])
+    path = tmp_path / "state.json"
+    save_state(LadderState(P=P, names=names, pool=pool,
+                           fixed={n: (float(pool[:, j].min()), float(pool[:, j].max())) for j, n in enumerate(names)}),
+               str(path))
+    st = load_state(str(path))
+    assert st.names == names and np.allclose(st.pool, pool)
+    assert np.allclose(st.P["theta0"], P["theta0"]) and np.allclose(st.P["PK"], P["PK"])
+    assert type(st.P["bp_blue"]) is type(default_params()["bp_blue"])
+    t = {"t": synthetic_terrain(half=1500.0, seed=0)}
+    new = run_ladder([3], t, _VagueReference(), None, n_reps=20, m=4, waves=1, seed=1, log=lambda *_: None,
+                     start=st)
+    assert new.names == names + [s.name for s in FREE[3]] and new.pool.shape == (4, 15)
+    assert all(any(np.allclose(r[:10], row) for row in pool) for r in new.pool)
+
+
+def test_rung5_implausibility_and_pool_summary():
+    """Rung 5 scores the aggregate engine's loss fractions against the entity engine's with the same
+    implausibility as the ladder, and reports the not-ruled-out multipliers as ranges."""
+    from scripts.rung5_calibrate import SPECS, implausibilities, summarize_pool
+    ref = [dict(att_loss=(0.40, 0.0001), def_loss=(0.30, 0.0001))]
+    out = [dict(att_loss=(0.42, 0.0003), def_loss=(0.30, 0.0003))]
+    Is = implausibilities(out, ref)
+    assert abs(Is[0, "att_loss"] - 0.02 / np.sqrt(0.0004)) < 1e-12 and Is[0, "def_loss"] == 0.0
+    with_disc = implausibilities(out, ref, disc_frac=0.05, disc_abs=0.02)
+    assert with_disc[0, "att_loss"] < Is[0, "att_loss"]
+    pool = np.array([[0.5, 2.0], [0.8, 2.5], [0.6, 1.5]])
+    rows = summarize_pool(pool, truth=(0.7, 3.0))
+    assert [r["name"] for r in rows] == [s.name for s in SPECS]
+    assert rows[0]["inside"] and not rows[1]["inside"] and rows[0]["lo"] == 0.5 and rows[1]["hi"] == 2.5
+
+
+def test_rung5_stops_and_names_the_gap_when_no_pair_fits(monkeypatch):
+    """If no pair of multipliers matches every case, rung 5 stops and says which case and output it
+    missed, instead of returning a box that looks like an answer (same rule as the ladder)."""
+    import scripts.rung5_calibrate as r5
+    ref = [dict(p_win=(0.5, 1e-4), att_loss=(0.40, 1e-4), def_loss=(0.40, 1e-4), minutes=(5.0, 0.01))] * 2
+
+    def fake_jobs(fn, jobs, cs, reps, n_jobs):     # case 0 matches, case 1 is 0.3 off whatever the pair
+        return [[dict(p_win=(0.5, 1e-4), att_loss=(0.40, 1e-4), def_loss=(0.40, 1e-4), minutes=(5.0, 0.01)),
+                 dict(p_win=(0.5, 1e-4), att_loss=(0.40, 1e-4), def_loss=(0.70, 1e-4), minutes=(5.0, 0.01))]
+                for _ in jobs]
+    monkeypatch.setattr(r5, "run_jobs", fake_jobs)
+    with pytest.raises(r5.Rung5Stopped) as e:
+        r5.history_match([None, None], ref, reps=10, m=5, waves=2, seed=0, n_jobs=1, disc_frac=0.05, disc_abs=0.02,
+                         log=lambda *_: None)
+    info = e.value.info
+    assert info["wave"] == 1 and info["min_stat"] > info["cutoff"]
+    assert info["worst_outputs"][0]["case"] == 1 and info["worst_outputs"][0]["metric"] == "def_loss"
+    assert abs(info["gaps_at_best"]["def_loss"][1] - 0.3) < 1e-12 and info["gaps_at_best"]["def_loss"][0] == 0.0

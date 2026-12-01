@@ -1,0 +1,58 @@
+{
+ "created": "2026-12-01T00:10:42+00:00",
+ "code_version": "git:a0cd634",
+ "dirty_source": [],
+ "params_hash": "363215ff65fd",
+ "seed": 1,
+ "roster": "company",
+ "roster_blue": [
+  0,
+  0,
+  0,
+  0,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  3,
+  3
+ ],
+ "roster_red": [
+  4,
+  4,
+  4,
+  4,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5
+ ],
+ "terrain": {
+  "source": "Synthetic",
+  "name": "Synthetic (b=0.007, f=0.04, relief=79 m)",
+  "lat0": 0.0,
+  "lon0": 0.0,
+  "half": 1500.0,
+  "cell": 25.0,
+  "fetched_at": "",
+  "surface_hash": "a2271b779245",
+  "terrain_hash": "dbf0fd8763e171e57e84425081450397b9794126c972689e50e239c493e76a38"
+ },
+ "versions": {
+  "python": "3.13.18",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1"
+ },
+ "script": "scripts/rung_sensitivity.py",
+ "args": {
+  "rung": 4,
+  "reps": 600,
+  "terrain": 0,
+  "seed": 1,
+  "out": "/home/user/runs_wip3/sens/sensitivity_rung4.json"
+ }
+}

@@ -1,0 +1,212 @@
+{
+ "created": "2026-12-01T00:03:14+00:00",
+ "code_version": "git:f0afb96",
+ "dirty_source": [],
+ "params_hash": "5e9ab3b11d2d",
+ "seed": 0,
+ "roster": "company",
+ "roster_blue": [
+  0,
+  0,
+  0,
+  0,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  3,
+  3
+ ],
+ "roster_red": [
+  4,
+  4,
+  4,
+  4,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5
+ ],
+ "terrain": {
+  "source": "Synthetic",
+  "name": "Synthetic (b=0.007, f=0.04, relief=79 m)",
+  "lat0": 0.0,
+  "lon0": 0.0,
+  "half": 1500.0,
+  "cell": 25.0,
+  "fetched_at": "",
+  "surface_hash": "a2271b779245",
+  "terrain_hash": "dbf0fd8763e171e57e84425081450397b9794126c972689e50e239c493e76a38"
+ },
+ "versions": {
+  "python": "3.13.18",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1"
+ },
+ "rungs": [
+  3,
+  4
+ ],
+ "resumed_from": "runs/ladder_rung12/state.json",
+ "resumed_rungs": [
+  1,
+  2
+ ],
+ "reps": 300,
+ "design": 40,
+ "waves": 2,
+ "rule": "bonferroni",
+ "alpha": 0.05,
+ "disc_frac": 0.05,
+ "disc_abs": 0.02,
+ "terrains": {
+  "39a7b34c49c9": {
+   "spec": {
+    "kind": "synthetic",
+    "seed": 0,
+    "half": 1500.0,
+    "cell": 25.0,
+    "building_density": 0.007310462570993779,
+    "forest_share": 0.04366948960316593,
+    "relief": 79.48783095079756,
+    "road_density": 0.013669275976956293
+   },
+   "descriptors": {
+    "building_density": 0.006875,
+    "forest_share": 0.06534722222222222,
+    "road_density": 0.016458333333333332,
+    "water_share": 0.025694444444444443,
+    "relief": 73.95976174863357,
+    "openness_500": 0.33888888888888885,
+    "openness_1500": 0.2633333333333333
+   },
+   "source": "Synthetic",
+   "name": "Synthetic (b=0.007, f=0.04, relief=79 m)",
+   "fetched_at": ""
+  },
+  "cb0aa2568e9f": {
+   "spec": {
+    "kind": "synthetic",
+    "seed": 1,
+    "half": 1500.0,
+    "cell": 25.0,
+    "building_density": 0.0035469797835285025,
+    "forest_share": 0.2836350139080975,
+    "relief": 44.80183057348084,
+    "road_density": 0.022853855832977447
+   },
+   "descriptors": {
+    "building_density": 0.003472222222222222,
+    "forest_share": 0.2798611111111111,
+    "road_density": 0.016319444444444445,
+    "water_share": 0.025694444444444443,
+    "relief": 41.44449567125551,
+    "openness_500": 0.28888888888888886,
+    "openness_1500": 0.15777777777777777
+   },
+   "source": "Synthetic",
+   "name": "Synthetic (b=0.004, f=0.28, relief=45 m)",
+   "fetched_at": ""
+  },
+  "06b126b21c99": {
+   "spec": {
+    "kind": "synthetic",
+    "seed": 2,
+    "half": 1500.0,
+    "cell": 25.0,
+    "building_density": 0.0016804607223381836,
+    "forest_share": 0.12526150561269964,
+    "relief": 22.417052802910252,
+    "road_density": 0.012591241148547094
+   },
+   "descriptors": {
+    "building_density": 0.0016666666666666668,
+    "forest_share": 0.13020833333333334,
+    "road_density": 0.016458333333333332,
+    "water_share": 0.025694444444444443,
+    "relief": 19.88917976286099,
+    "openness_500": 0.5866666666666667,
+    "openness_1500": 0.37555555555555553
+   },
+   "source": "Synthetic",
+   "name": "Synthetic (b=0.002, f=0.13, relief=22 m)",
+   "fetched_at": ""
+  },
+  "3c906f7fca43": {
+   "spec": {
+    "kind": "synthetic",
+    "seed": 3,
+    "half": 1500.0,
+    "cell": 25.0,
+    "building_density": 0.011805774430106898,
+    "forest_share": 0.09527000770156448,
+    "relief": 33.379306919625705,
+    "road_density": 0.038409099130878616
+   },
+   "descriptors": {
+    "building_density": 0.011527777777777777,
+    "forest_share": 0.09680555555555556,
+    "road_density": 0.02375,
+    "water_share": 0.025694444444444443,
+    "relief": 30.89962335309457,
+    "openness_500": 0.49111111111111116,
+    "openness_1500": 0.27666666666666667
+   },
+   "source": "Synthetic",
+   "name": "Synthetic (b=0.012, f=0.10, relief=33 m)",
+   "fetched_at": ""
+  },
+  "88419ac195e6": {
+   "spec": {
+    "kind": "synthetic",
+    "seed": 4,
+    "half": 1500.0,
+    "cell": 25.0,
+    "building_density": 0.0005438793878671636,
+    "forest_share": 0.07629434372096751,
+    "relief": 63.75360136828269,
+    "road_density": 0.02682356786719429
+   },
+   "descriptors": {
+    "building_density": 0.0004861111111111111,
+    "forest_share": 0.0925,
+    "road_density": 0.021944444444444444,
+    "water_share": 0.025486111111111112,
+    "relief": 58.69138451463405,
+    "openness_500": 0.5122222222222222,
+    "openness_1500": 0.35111111111111115
+   },
+   "source": "Synthetic",
+   "name": "Synthetic (b=0.001, f=0.08, relief=64 m)",
+   "fetched_at": ""
+  },
+  "6462d219d335": {
+   "spec": {
+    "kind": "synthetic",
+    "seed": 5,
+    "half": 1500.0,
+    "cell": 25.0,
+    "building_density": 0.0022638450175916473,
+    "forest_share": 0.02080325197912763,
+    "relief": 9.117194816329622,
+    "road_density": 0.019923771745726872
+   },
+   "descriptors": {
+    "building_density": 0.0021527777777777778,
+    "forest_share": 0.02722222222222222,
+    "road_density": 0.016458333333333332,
+    "water_share": 0.025694444444444443,
+    "relief": 8.413161977618472,
+    "openness_500": 0.7711111111111111,
+    "openness_1500": 0.4855555555555555
+   },
+   "source": "Synthetic",
+   "name": "Synthetic (b=0.002, f=0.02, relief=9 m)",
+   "fetched_at": ""
+  }
+ }
+}

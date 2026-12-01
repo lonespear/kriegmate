@@ -1,0 +1,11 @@
+terrain t0: Synthetic (b=0.007, f=0.04, relief=79 m)  openness500=0.34 relief=74
+terrain t1: Synthetic (b=0.004, f=0.28, relief=45 m)  openness500=0.29 relief=41
+terrain t2: Synthetic (b=0.002, f=0.13, relief=22 m)  openness500=0.59 relief=20
+terrain t3: Synthetic (b=0.012, f=0.10, relief=33 m)  openness500=0.49 relief=31
+terrain t4: Synthetic (b=0.001, f=0.08, relief=64 m)  openness500=0.51 relief=59
+terrain t5: Synthetic (b=0.002, f=0.02, relief=9 m)  openness500=0.77 relief=8
+training terrains ['t0', 't1', 't2', 't4'], held out ['t5']
+resuming from runs/ladder_rung12/state.json: rungs [1, 2], pool of 55 vectors
+synthetic reference with hidden truth: {"theta0_tank": 0.00025, "theta0_at": 0.0005, "pk_tank_at": 0.7, "pk_at_tank": 0.5, "lam_blue": 3.0, "lam_red": 2.5, "k_det": 1.2, "b_threat": 1.0, "pk_inf_rinf": 0.5, "pk_rinf_inf": 0.45, "kappa_supp": 3.0, "supp_scale": 1.0, "fires_supp": 0.85, "bp_blue_mean": 0.5, "bp_red_mean": 0.55}
+  truth check, rung 3 (fresh reference each check): 191 outputs, mean I^2 = 0.95; truth ruled out bonferroni 4/100, kth 9/100, max3 31/100; outputs over 3: {'red_hit_500_1000': 11, 'p_win': 3, 'blue_hit_gt1000': 8, 'red_loss_frac': 3, 'blue_hit_500_1000': 5, 'minutes': 3, 'blue_loss_frac': 11, 'red_hit_gt1000': 2, 'red_kill_per_hit': 7, 'blue_kill_per_hit': 1, 'red_hit_lt500': 1, 'blue_hit_lt500': 2}
+wrote /home/user/runs_wip3/truth3_fresh

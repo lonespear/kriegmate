@@ -58,11 +58,12 @@ scripts/
   brigade_table.py        the six-pairing brigade table, every rate with an interval
   calibrate_ladder.py     climb the ladder on a sampled terrain library, write a report
   doe_sobol.py            sensitivity analysis for one rung
+  rung_sensitivity.py     why a rung's parameters are or are not identified (one-at-a-time swings)
   compare_coas.py         ranking-and-selection over Blue COAs with a Red-plan outer loop
   brigade_run.py          one brigade pairing with intervals
   brigade_game.py         3x3 attacker/defender scheme game, LP solution, bootstrap value
   aggregation_check.py    same company fight in both engines; reports the aggregation gap
-  rung5_calibrate.py      fits the aggregate kill-rate correction against the entity engine
+  rung5_calibrate.py      history-matches the aggregate kill-rate correction against the entity engine
   c2_sensitivity.py       Sobol indices of the five C2 factors on P(objective seized)
   freeze_demo_terrain.py  regenerate the committed demo ground and print its hashes
 data/aggregation_correction.json   the shipped rung-5 fit (multipliers and residual gaps)
@@ -607,6 +608,15 @@ rung's pool (`pool_from_waves`), so lower-rung uncertainty and correlations trav
 pool. Until 2026-11-29 each rung passed up only the centre of its box, as if the lower rungs
 were known exactly.
 
+**Resuming and running in parallel.** `run_ladder(..., start=state)` climbs on top of a saved
+lower-rung run instead of starting from the defaults: it takes the saved pool, waves and fixed
+ranges and carries them up (`load_state(path)` reads a `state.json` back;
+`calibrate_ladder.py --resume-from runs/ladder_rung12/state.json`). The saved run must use the
+same terrains and seed. Points are scored by `evaluate_points`, which hands each point its own
+seed and, with `n_jobs > 1` (`--jobs`), spreads the points over worker processes; the numbers do
+not depend on the number of workers (`test_points_give_the_same_numbers_in_parallel`). The truth
+check draws its fresh references inside the workers too.
+
 `truth_rejection(P_true, rung, ...)` checks the rule against a synthetic truth: it runs the
 simulator at the true parameters `k` times with fresh seeds, and reports mean I² (≈1 when the
 denominator is right) and how often each rule rules the truth out
@@ -724,6 +734,92 @@ with `--truth-first`); all with logs. (Rerun the unscreened rows with
 - **The default discrepancy term hid all of this.** With the default discrepancy (5% of the
   reference plus 0.02) mean I² falls to 0.17–0.34 and no rule rejects the truth in 20 checks
   (k = 20 checks in `runs/ladder_rung12/truth_check.json`).
+
+#### Rungs 3 and 4 (2026-12-01)
+
+`python scripts/calibrate_ladder.py --rungs 3 4 --resume-from runs/ladder_rung12/state.json --reps 300 --design 40 --waves 2 --jobs 4 --out runs/ladder_rung34`
+(commit `f0afb96`). The climb starts from the frozen rung 1–2 pool (55 vectors) and the same six
+candidate terrains, four for training and one held out. The synthetic truth for the new
+parameters is `kappa_supp` 3, `supp_scale` 1, `fires_supp` 0.85, `bp_blue_mean` 0.5,
+`bp_red_mean` 0.55, `p_mission_recon` 0.5, `phi_fire` 5. Committed as `runs/ladder_rung34/`
+(state with the pool, recovery, stability, coverage, error trend, log, manifest, and the
+sensitivity check below).
+
+- Rung 3 (cutoff 3.65), carrying 55 rung 1–2 vectors: 16/40 then 19/40 points NROY; box volume
+  0.388 → 0.213 of the prior; 35 joint vectors in the pool.
+- Rung 4 (cutoff 3.82; the screen drops 10 outputs, all hit rates beyond 1000 m), carrying those
+  35: 28/40 and 30/40 NROY; box volume 0.96 → 0.907; 58 joint vectors in the final pool.
+- All 17 truths lie inside the final pool's ranges. Held-out 90% coverage 0.97 over 136 outputs;
+  error trend 0 flags in 55 regressions.
+
+**What is identified.** Unit width is the pool's range on the prior's 0–1 scale (1 = no
+information):
+
+| parameter | rung | after rung 2 | after rung 4 |
+|---|---|---|---|
+| `theta0_tank`, `theta0_at` | 1 | 0.61, 0.69 | 0.61, 0.54 |
+| `pk_tank_at`, `pk_at_tank` | 1 | 0.64, 0.50 | 0.54, 0.47 |
+| `lam_blue`, `lam_red` | 2 | 0.95, 0.99 | 0.77, 0.94 |
+| `k_det`, `b_threat` | 2 | 0.98, 0.97 | 0.87, 0.96 |
+| `pk_inf_rinf`, `pk_rinf_inf` | 2 | 0.95, 0.96 | 0.92, 0.76 |
+| `kappa_supp`, `supp_scale`, `fires_supp` | 3 | | 0.89, 0.92, 0.92 |
+| `bp_blue_mean`, `bp_red_mean` | 3 | | 0.62, 0.69 |
+| `p_mission_recon`, `phi_fire` | 4 | | 0.97, 0.99 |
+
+Only the two breakpoint means are pinned down, and only partly. The three suppression
+parameters and both rung 4 parameters span nearly their whole priors. The lower rungs tightened a
+little as the bigger fights ruled out more joint vectors, most for `pk_rinf_inf` (0.96 → 0.76),
+`lam_blue` (0.95 → 0.77) and `theta0_at` (0.69 → 0.54); nothing moved outside its rung 1–2 range.
+
+**Why, from a sensitivity check.** `python scripts/rung_sensitivity.py --rung R --reps 600`
+(commit `a0cd634`) sets every parameter to the truth, swings one free parameter from the bottom
+of its prior to the top, and reports how far each outcome moves in standard errors, on every
+vignette of the rung (terrain t0, `runs/ladder_rung34/sensitivity_rung{3,4}.json`). Largest
+|z| over vignettes and outcomes:
+
+| parameter | largest \|z\| | largest move |
+|---|---|---|
+| `bp_red_mean` | 24.9 | Red loss fraction +0.29, P(win) −0.25 |
+| `bp_blue_mean` | 13.6 | P(win) +0.34 |
+| `p_mission_recon` | 3.5 | P(win) +0.08, only with recon and fires both on |
+| `kappa_supp` | 3.1 | P(win) +0.09 |
+| `phi_fire` | 1.6 | P(win) +0.04, SBF without recon only |
+| `supp_scale` | 1.3 | +0.24 minutes |
+| `fires_supp` | 0.3 | none |
+
+A full-prior swing of the suppression, fires and detection-bonus parameters moves no outcome by
+much more than the 3.65–3.82 cutoff, and the default discrepancy tolerance (5% plus 0.02) widens
+the denominator further. So no number of waves will narrow them at 300 replications on these
+vignettes; they need vignettes where they matter more, or more replications. The breakpoints
+move outcomes by 10–25 standard errors but still keep 0.6–0.7 of their prior, because a low
+breakpoint can be offset by lower-rung values (detection, target choice, kill probabilities)
+that the pool still holds wide.
+
+**False rejection of the truth.** Same settings as the rung 1–2 table, K = 100, no discrepancy:
+
+| rung | screen | outputs | reference | mean I² | max I > 3 (old) | Bonferroni (default) | k-th largest |
+|---|---|---|---|---|---|---|---|
+| 3 | min count 10 (default) | 191 | fresh each check | 0.95 | 31/100 | **4/100** | 9/100 |
+| 4 | min count 10 (default) | 374 | one draw | 1.21 | 64/100 | **19/100** | 27/100 |
+| 4 | min count 10 (default) | 373 | fresh each check, K = 50 | 0.99 | 14/50 | **3/50** | 1/50 |
+
+Committed as `runs/truth_check_rung3_fresh.json` and `runs/truth_check_rung4.json`, `runs/truth_check_rung4_fresh.json`, with logs
+(commit `f0afb96`; for example `calibrate_ladder.py --rungs 3 --resume-from runs/ladder_rung12/state.json --truth-check 100 --truth-disc none --truth-only --truth-fresh-ref --jobs 4`).
+
+- **Rung 3: the rule holds.** 4/100 with a fresh reference each check, mean I² 0.95.
+- **Rung 4: the rule holds on average, not against this one reference draw.** With a fresh
+  reference each check the truth is ruled out 3 times in 50 (6%; 95% Wilson interval 2–16%) and
+  mean I² is 0.99, so the variances are right. Against the single reference draw that the climb
+  used, it is ruled out 19 times in 100 and mean I² is 1.21: the exceedances pile up on minutes
+  (63), P(win) (47) and Blue loss fraction (38), most likely the outputs where that draw sits far
+  from its own expected value. Every check is scored against the same draw, so an unlucky draw
+  counts against all of them at once. Bonferroni controls the rate averaged over reference draws
+  (what alpha means); it does not control the rate given one draw, and with 374 outputs some
+  outputs of any one draw will be off. Anyone with one real data set is in the second position.
+  Two ways to narrow the gap: a larger reference sample (it shrinks the draw's own error relative
+  to the simulator's), or a discrepancy term that absorbs the reference's error on the outputs
+  that matter. The climb itself used the default discrepancy term, under which no truth was lost.
+- **Rung 4 fresh run is K = 50**, not 100, to keep it under an hour; its interval is wide.
 
 ---
 
@@ -892,7 +988,8 @@ All scripts add the repository root to `sys.path`, so run them from anywhere.
 | `scripts/convergence.py` | tick/cell sweep (section 10) | `--reps 2000 --seed 7 --out runs/convergence.json` | printed table + JSON + manifest |
 | `scripts/cell_size.py` | paired SBF vs Maneuver at several cell sizes on several terrains (10.1) | `--terrains 4 11 12 13 14 15 --cells 25 12.5 6.25 3.125 --reps 2000 --plans 0\|8 --sample both\|blue --temperature 0.5 --pin --jobs 4 --out runs/cell_size.json` | printed table + JSON + manifest |
 | `scripts/brigade_table.py` | the six-pairing brigade table with an interval on every rate (19.4) | `--reps 100 --seed 0 --terrain-seed 1 --out runs/brigade_table.json` | printed table + JSON |
-| `scripts/calibrate_ladder.py` | sample terrains, climb rungs, diagnostics | `--rungs 1 2 [3 4] --terrains 6 --keep 5 --reps 300 --design 40 --waves 2 --half 1500 --reference data.csv --seed 0 --rule bonferroni\|kth\|max3 --alpha 0.05 --disc-frac 0.05 --disc-abs 0.02 --truth-check K --truth-disc both\|default\|none --truth-fresh-ref --truth-first 0 --truth-only --min-count 10 --out runs/<ts>` | `state.json` (with the pool), `recovery.json`, `stability.json`, `coverage.json`, `error_trend.json`, `truth_check.json`, `manifest.json`, `log.txt`; `stopped.json` and exit status 2 if a wave rules out everything |
+| `scripts/calibrate_ladder.py` | sample terrains, climb rungs, diagnostics | `--rungs 1 2 [3 4] --terrains 6 --keep 5 --reps 300 --design 40 --waves 2 --half 1500 --reference data.csv --seed 0 --rule bonferroni\|kth\|max3 --alpha 0.05 --disc-frac 0.05 --disc-abs 0.02 --truth-check K --truth-disc both\|default\|none --truth-fresh-ref --truth-first 0 --truth-only --min-count 10 --resume-from runs/ladder_rung12/state.json --jobs 4 --out runs/<ts>` | `state.json` (with the pool), `recovery.json`, `stability.json`, `coverage.json`, `error_trend.json`, `truth_check.json`, `manifest.json`, `log.txt`; `stopped.json` and exit status 2 if a wave rules out everything |
+| `scripts/rung_sensitivity.py` | swing each free parameter of a rung across its prior, everything else at the synthetic truth, and report how far each outcome moves in standard errors (8.7) | `--rung 3 --reps 600 --terrain 0 --seed 1 --out runs/ladder_rung34/sensitivity_rung3.json` | printed table + JSON + manifest |
 | `scripts/doe_sobol.py` | design, GP, Sobol for one rung | `--rung 1 --design 60 --reps 600 --out runs/sobol.json` | printed indices + JSON |
 | `scripts/compare_coas.py` | KN selection over the 8 Blue COAs | `--delta 0.03 --alpha 0.05 --n0 100 --plans 3 --red Late --max-n 6000` | printed table |
 
@@ -903,11 +1000,14 @@ The brigade and entity scripts are also listed in 19.x. Run times measured on a 
 the ladder demo in section 8.7 about 12 min, and a `cell_size.py` sweep of 6 terrains × 4 cells ×
 2000 replications 15–25 min with `--jobs 3` or 4 (both 2026-11-29 on a four-core cloud Linux
 machine shared with other runs); `compare_coas` with defaults a few minutes.
-Rungs 3–4 and larger designs scale linearly in replications × points × terrains × vignettes.
+Rungs 3–4 and larger designs scale linearly in replications × points × terrains × vignettes:
+the rung 3–4 climb in 8.7 took about 50 minutes with `--jobs 4`, and a 100-check rung 3 truth
+check with fresh references about 35 minutes (2026-12-01, four-core cloud Linux machine shared
+with other runs). Rung 5's entity fit stops after one wave in about 8 minutes with `--jobs 2`.
 
 **Committed artifacts.** `runs/headline.json`, `runs/convergence.json`,
-`runs/sobol_rung1.json`, `runs/brigade_table.json` and the matching `*_manifest.json` files are
-committed, and the README and this document cite them. Every other quoted number is marked
+`runs/sobol_rung1.json`, `runs/brigade_table.json`, `runs/ladder_rung12/`, `runs/ladder_rung34/`,
+`runs/rung5/` and the matching manifests are committed, and the README and this document cite them. Every other quoted number is marked
 **not committed** with the command that regenerates it.
 
 ---
@@ -954,7 +1054,7 @@ and a multi-plan run.
 
 ## 14. Tests
 
-`python -m pytest -q` collects **76 tests**: **76 passed in 4 min 2 s** on 2026-11-30 (Linux,
+`python -m pytest -q` collects **80 tests**: **80 passed in 4 min 6 s** on 2026-12-01 (Linux,
 Python 3.13, `requirements-lock.txt`). The headless Streamlit app tests dominate the wall-clock
 time. Not yet rerun on Windows.
 
@@ -964,7 +1064,7 @@ time. Not yet rerun on Windows.
 |---|---|
 | `tests/test_sim.py` | the same synthetic ground at every cell size, LOS samples every half cell and keeps a fixed standoff on fine grids, LOS blocking, hit probability vs brute force, Gumbel-max vs logit probabilities, OSM rasterization on synthetic Overpass JSON, terrain save/load, synthetic descriptor targets, scenario tables, every rung roster builds and runs, stochastic vs deterministic placement, engine determinism and bounds, substream CRN under a mechanic switch, tick rescaling, result concatenation, harmless Red never kills, duel monotone in Red lethality (a regression vignette) |
 | `tests/test_stats.py` | Wilson coverage, Kaplan–Meier and Aalen–Johansen against exponential truths, KN selects the best of four Gaussian systems, shrinkage behaviour, sup-t wider than pointwise, sequential stopping, CRN diagnostic, ratio interval coverage |
-| `tests/test_calibration.py` | descriptors track terrain, design and train/holdout split, terrain library caching, ParamSpec round trip and apply, vignette metrics, history matching keeps a synthetic truth and shrinks, GP + Sobol recover a known additive function, the cutoff rules' false-rejection rates (old rule ≈18% at 72 outputs, new rules ≤5%, Bonferroni also with duplicated outputs), an impossible reference stops the climb and names the output, the lower-rung pool is carried up rather than a point, vignettes accept sequence seeds, the truth check can draw a fresh reference each time, the minimum-count screen drops hit rates with too few hits or misses and only those |
+| `tests/test_calibration.py` | descriptors track terrain, design and train/holdout split, terrain library caching, ParamSpec round trip and apply, vignette metrics, history matching keeps a synthetic truth and shrinks, GP + Sobol recover a known additive function, the cutoff rules' false-rejection rates (old rule ≈18% at 72 outputs, new rules ≤5%, Bonferroni also with duplicated outputs), an impossible reference stops the climb and names the output, the lower-rung pool is carried up rather than a point, vignettes accept sequence seeds, the truth check can draw a fresh reference each time, the minimum-count screen drops hit rates with too few hits or misses and only those, scoring points in parallel gives the same numbers as in series, the ladder resumes from a saved state and carries its pool up, rung 5's implausibility and pool summary, and rung 5 stops and names the case it misses when no pair fits |
 | `tests/test_app.py` | headless app: load, run, sliders, segmented controls, simultaneous-band toggle, play; multi-plan run |
 | `tests/test_brigade.py` | PK derivation ordering, nation catalogs run in the entity engine, force structure with all functional battalions and scaling, brigade engine determinism and force-ratio monotonicity, obstacles depend on engineers, aviation losses bounded, correction loads, coarse OSM rasterizer, every COA and nation pair runs, terrain wrapping, zero-sum LP and bootstrap |
 | `tests/test_app_brigade.py` | headless brigade app: run a pairing, move the playback slider, solve the game |
@@ -1008,10 +1108,19 @@ terrain library to check that fixed parameters do not drift (section 15).
   over 300 fresh references, down from 13/100 and 10/100. The screen leaves out the hit rates
   that rest on a handful of hits or misses; the remaining 2 points of excess are not from sparse
   counts (section 8.7).
+  At rung 3 it holds (4/100, fresh references); at rung 4 it holds over fresh references (3/50)
+  but not against the one reference draw the climb used (19/100), because the rule controls the
+  rate averaged over reference draws, not the rate given one draw (8.7).
 - Rung 2's choice-model parameters (`lam_blue`, `lam_red`, `b_threat`) are not identifiable
   from aggregate outcomes. Identifying them needs choice-level data (who shot whom, when, with
   what alternatives available), fitted by conditional-logit maximum likelihood; that is the
   "structured elicitation" route in the plan, not the outcome-matching route.
+- Rungs 3 and 4 identify only the breakpoint means, and those only partly (0.62 and 0.69 of the
+  prior after the climb). Suppression (`kappa_supp`, `supp_scale`, `fires_supp`), the
+  fire-mission rate with recon and the firing detection bonus keep 0.89–0.99 of their priors: a
+  full-prior swing of any of them moves no outcome by more than 3.5 standard errors at 600
+  replications (8.7). Pinning them down needs vignettes where suppression and fires decide the
+  fight, or many more replications.
 - Rung 1 identifies `theta0_at` weakly because ATGM shots in the duel vignette cluster in one
   range band where P_H is near 1 for most of the prior; a longer-range duel vignette would help.
 - The error-trend diagnostic needs at least two held-out terrains; the demo used one.
@@ -1049,6 +1158,11 @@ In the order the plan set: rigor first, then complexity.
 - Ratio outputs dropped by the minimum-count screen carry information the match no longer uses.
   Pooling range bands, or modelling hits as binomial counts in the implausibility instead of a
   normal ratio, would keep it (8.4, 8.7).
+- Vignettes that isolate suppression and indirect fires (for example a pinned-down section under
+  a fire mission with no maneuver), so rungs 3–4 can identify their suppression and fires
+  parameters (8.7).
+- A terrain-dependent term in the aggregate engine's exposure and detection, so rung 5 can match
+  the entity engine case by case and not only on average (19.7).
 - Replace box refocusing in history matching with emulator-based implausibility (GP per output)
   so later waves need fewer simulator runs.
 - Real-ground terrain library: candidate pool from a list of training-area coordinates,
@@ -1303,34 +1417,61 @@ minimax mixes. An expander shows the notional catalogs in play.
   `sim/brigade.py`.
 - The rung-5 correction (19.7) was fitted on company fights and is applied to brigade fights;
   that is an extrapolation with no check above company scale.
+- The rung-5 correction matches the entity engine only on average: on single terrains its
+  defender loss fraction is off by up to ±0.15, and no pair of kill-rate multipliers removes that
+  (19.7).
 
 ### 19.7 Rung 5: the aggregation correction (`scripts/rung5_calibrate.py`)
 
 The aggregate engine is calibrated against the entity engine the same way the entity engine is
 meant to be calibrated against data: run the same company fight in both (one company team vs
-one AT platoon, three synthetic terrains, US→RU and CN→IR), then fit two multipliers on the
-aggregate direct-fire kill rates by alternating bisection so the mean loss fractions match.
-P(win) and duration are not fitted; they are reported as residuals.
+one AT platoon, three synthetic terrains, US→RU and CN→IR, so six cases), then history-match the
+two multipliers on the aggregate direct-fire kill rates, attacker→defender `kill_scale_att` and
+defender→attacker `kill_scale_def`, both on a log scale over 0.2–5. The matched outputs are the
+attacker and defender loss fractions on each case (12 outputs); P(win) and duration are reported,
+not matched. A pair is ruled out by the Bonferroni rule of section 8.4 (cutoff 3.00 at 12
+outputs), with the entity engine's mean over 900 replications as the reference, 300 aggregate
+replications per candidate, and the ladder's default discrepancy tolerance (5% of the reference
+plus 0.02). Until 2026-12-01 the fit was alternating bisection on the loss fractions averaged
+over the six cases.
 
-Result (`data/aggregation_correction.json`, committed, loaded by `BrigadeSim` by default). The
-corrected column is read from that file; the raw column is **not committed** — regenerate it with
-`python scripts/aggregation_check.py --raw`:
+**Method check on a known answer.** With the aggregate engine itself at hidden multipliers
+(0.7, 2.0) as the reference (`runs/rung5/method/`: `recovery.json`, `truth_check.json`, log, manifest):
 
-| | raw aggregate − entity | corrected − entity |
-|---|---|---|
-| P(win) | +0.41 | +0.048 |
-| attacker loss fraction | −0.22 | +0.015 |
-| defender loss fraction | +0.23 | +0.010 |
-| minutes | +1.1 | +0.91 |
-| kill-rate multipliers | (1, 1) | attacker→defender **0.63**, defender→attacker **2.54** |
+- Recovery (three waves of 40, no discrepancy term): 2/40, 28/40 and 28/40 pairs not ruled out;
+  `kill_scale_att` [0.567, 0.723], `kill_scale_def` [1.669, 2.049]. Both truths inside.
+- Truth check: the hidden pair scored 100 times against a fresh reference each time, no
+  discrepancy: mean I² 0.93, ruled out 3/100.
 
-Two things the fit taught: the first attempt split the entity company team into three aggregate
-companies with their own breakpoints, and no multiplier could close the attacker-loss gap (it
-stuck at −0.16 at 4×) because the attacker culminated on company breakpoints at 25% actual
-losses; one entity per side fixed that. And the uncorrected aggregate over-favours the attacker
-by 0.41 in P(win) at company scale, which is why brigade results in 19.4 differ from the earlier
-uncorrected runs. `scripts/aggregation_check.py --raw` shows the uncorrected gap;
-without `--raw` it shows the residual.
+**Against the entity engine every pair is ruled out** in the first wave
+(`runs/rung5/stopped.json`, `runs/rung5/log.txt`, commit `2eccc26`). The best of 40 pairs,
+(0.40, 1.85), reaches a statistic of 3.83 against the cutoff of 3.00; its four worst outputs are
+all defender loss fractions. The shipped correction is scored on the same cases with 900
+replications and is ruled out too:
+
+| | raw (1, 1) | shipped (0.628, 2.537) | best of wave 1 (0.399, 1.852) |
+|---|---|---|---|
+| rule statistic (cutoff 3.00) | | 3.67 | 3.83 |
+| attacker loss gap, mean over six cases | −0.211 | +0.018 | |
+| defender loss gap, mean over six cases | +0.236 | +0.007 | |
+| defender loss gap by case: t0 US-RU, t0 CN-IR | | −0.149, −0.154 | −0.166, −0.162 |
+| t1 US-RU, t1 CN-IR | | +0.152, +0.160 | +0.108, +0.135 |
+| t2 US-RU, t2 CN-IR | | +0.004, +0.027 | −0.025, +0.011 |
+
+Gaps are aggregate minus entity. The pattern is the same in both nation pairings and at every
+multiplier pair tried: relative to the entity engine, the aggregate engine kills too few defenders
+on terrain t0 and too many on t1. A kill-rate multiplier scales every terrain alike, so it cannot
+remove a gap that changes sign with the ground. The old fit matched the six-case averages, which
+is why it reported agreement to about 0.01. The likely cause is how the aggregate engine turns the
+ground into exposure and detection (cell fractions of cover and urban terrain, side-level
+acquisition) against the entity engine's per-pair line of sight; that is a hypothesis, not yet
+checked.
+
+`data/aggregation_correction.json` is left unchanged and still loaded by `BrigadeSim`, so the
+brigade results in 19.4 do not move. Treat it as an average correction with a terrain-dependent
+error of about ±0.15 in defender loss fraction at company scale. On an empty wave the script
+writes `stopped.json` (best pair, worst outputs, gaps by case, the shipped pair's gaps), keeps the
+correction file and exits with status 2, as the ladder does.
 
 ### 19.8 Real ground at brigade scale
 

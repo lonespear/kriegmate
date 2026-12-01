@@ -1,0 +1,26 @@
+rung 5: 3 terrains x 2 pairings; 300 replications per candidate, reference 900; steps ['recovery', 'truth']
+  entity reference t0/US-RU: p_win 0.461, att_loss 0.436, def_loss 0.409, minutes 4.258
+  entity reference t0/CN-IR: p_win 0.421, att_loss 0.432, def_loss 0.408, minutes 5.421
+  entity reference t1/US-RU: p_win 0.526, att_loss 0.417, def_loss 0.457, minutes 3.635
+  entity reference t1/CN-IR: p_win 0.508, att_loss 0.400, def_loss 0.459, minutes 4.868
+  entity reference t2/US-RU: p_win 0.644, att_loss 0.357, def_loss 0.476, minutes 4.965
+  entity reference t2/CN-IR: p_win 0.540, att_loss 0.376, def_loss 0.435, minutes 6.375
+synthetic truth: kill_scale = (0.7, 2.0)
+recovery: history match against the synthetic truth (no discrepancy term)
+  wave 1: 2/40 not ruled out (Bonferroni cutoff 3.00), min statistic 1.70, box kill_scale_att [0.567, 0.723], kill_scale_def [1.669, 2.049]
+  wave 2: 28/40 not ruled out (Bonferroni cutoff 3.00), min statistic 1.33, box kill_scale_att [0.569, 0.722], kill_scale_def [1.685, 2.041]
+  wave 3: 28/40 not ruled out (Bonferroni cutoff 3.00), min statistic 1.36, box kill_scale_att [0.580, 0.722], kill_scale_def [1.687, 2.033]
+  kill_scale_att: [0.567, 0.723], middle 90% [0.578, 0.717], truth 0.7 inside
+  kill_scale_def: [1.669, 2.049], middle 90% [1.692, 2.029], truth 2.0 inside
+truth check: hidden pair scored 100 times, fresh reference each time, no discrepancy
+rung 5: 3 terrains x 2 pairings; 300 replications per candidate, reference 900; steps ['truth']
+  entity reference t0/US-RU: p_win 0.461, att_loss 0.436, def_loss 0.409, minutes 4.258
+  entity reference t0/CN-IR: p_win 0.421, att_loss 0.432, def_loss 0.408, minutes 5.421
+  entity reference t1/US-RU: p_win 0.526, att_loss 0.417, def_loss 0.457, minutes 3.635
+  entity reference t1/CN-IR: p_win 0.508, att_loss 0.400, def_loss 0.459, minutes 4.868
+  entity reference t2/US-RU: p_win 0.644, att_loss 0.357, def_loss 0.476, minutes 4.965
+  entity reference t2/CN-IR: p_win 0.540, att_loss 0.376, def_loss 0.435, minutes 6.375
+synthetic truth: kill_scale = (0.7, 2.0)
+truth check: hidden pair scored 100 times, fresh reference each time, no discrepancy
+  12 outputs, mean I^2 = 0.93; truth ruled out 3/100 (Bonferroni, alpha 0.05)
+done in 25.2 min; wrote /home/user/runs_wip3/rung5_method

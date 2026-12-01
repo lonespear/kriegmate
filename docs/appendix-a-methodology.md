@@ -419,19 +419,26 @@ its battalions come apart, not only when its vehicles are destroyed.
 <details>
 <summary><b>A.20 Rung 5: calibrating the aggregate engine to the entity engine</b> (<code>scripts/rung5_calibrate.py</code>)</summary>
 
-Let $g_A(\kappa_A,\kappa_D)$ and $g_D(\kappa_A,\kappa_D)$ be the aggregate engine's mean attacker
-and defender loss fractions on the calibration cases when its attacker$\to$defender and
-defender$\to$attacker kill expectations are multiplied by $\kappa_A,\kappa_D$, and $e_A,e_D$ the
-entity engine's. Each $g$ is monotone in its own multiplier (more lethal defender fire cannot
-lower attacker losses), so the root of $g_D(\kappa_A,\cdot)-e_A$ in $\kappa_D$ is found by bisection
-on a log scale (geometric-mean midpoint, since the multiplier is a ratio), then the root in
-$\kappa_A$ for $g_A-e_D$, alternating for two rounds. P(win) and duration are held out of the fit
-and reported as residuals. The first fit failed to converge in $\kappa_D$ because the aggregate
-side had three companies with independent breakpoints while the entity side had one team: no
-value of $\kappa_D$ can raise losses that the breakpoint structure caps. Matching the entity
-structure (one aggregate entity per side) made the objective solvable. Fitted
-$(\kappa_A,\kappa_D)=(0.63,\ 2.54)$ with residuals $+0.05$ in P(win), $\approx0$ in losses,
-$+0.9$ min in duration. The fit is on company fights; applying it at brigade scale is an
+Let $g_{A,c}(\kappa_A,\kappa_D)$ and $g_{D,c}(\kappa_A,\kappa_D)$ be the aggregate engine's mean
+attacker and defender loss fractions on calibration case $c$ (terrain and nation pairing) when its
+attacker$\to$defender and defender$\to$attacker kill expectations are multiplied by
+$\kappa_A,\kappa_D$, and $e_{A,c},e_{D,c}$ the entity engine's. Rung 5 history-matches
+$(\kappa_A,\kappa_D)$ as A.13 does for the ladder: for each case and each loss fraction,
+$$I_{k,c}=\frac{|\hat g_{k,c}-\hat e_{k,c}|}{\sqrt{\mathrm{Var}(\hat g_{k,c})+\mathrm{Var}(\hat e_{k,c})+(0.05\,\hat e_{k,c}+0.02)^2}},$$
+and the pair is ruled out when $\max I$ over the 12 outputs exceeds the Bonferroni cutoff
+$\max(3, z_{1-\alpha/24})=3$. Waves of Latin-hypercube points on the log scale shrink the box.
+The method is first checked on a known answer, with the aggregate engine itself at hidden
+multipliers as the reference: the hidden pair is recovered and ruled out 3 times in 100.
+
+Against the entity engine every pair is ruled out. The reason is structural: the gap
+$g_{D,c}-e_{D,c}$ has opposite signs on different terrains (about $-0.15$ on one, $+0.15$ on
+another) at every multiplier pair tried. A multiplier acts on all cases alike, so it shifts the
+gaps together and cannot close gaps of opposite sign. The earlier fit, alternating log-scale
+bisection on the case-averaged gaps $\bar g_A-\bar e_A$ and $\bar g_D-\bar e_D$, found
+$(\kappa_A,\kappa_D)=(0.63,\ 2.54)$ with average gaps near zero; history matching shows that those
+averages hide case-level gaps of $\pm0.15$. Removing them needs a terrain-dependent term in the
+aggregate engine (how it maps ground to exposure and detection), not a different pair of
+constants. The fit is on company fights in any case; applying it at brigade scale is an
 extrapolation that a future battalion-scale check should test.
 </details>
 

@@ -1,0 +1,84 @@
+{
+ "created": "2026-12-01T03:01:00+00:00",
+ "code_version": "git:2eccc26",
+ "dirty_source": [],
+ "params_hash": "1ae1958bc940",
+ "seed": 0,
+ "roster": "company",
+ "roster_blue": [
+  0,
+  0,
+  0,
+  0,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  3,
+  3
+ ],
+ "roster_red": [
+  4,
+  4,
+  4,
+  4,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5
+ ],
+ "terrain": {
+  "source": "Synthetic",
+  "name": "Synthetic (b=0.003, f=0.07, relief=30 m)",
+  "lat0": 0.0,
+  "lon0": 0.0,
+  "half": 2000.0,
+  "cell": 25.0,
+  "fetched_at": "",
+  "surface_hash": "83ac2425b042",
+  "terrain_hash": "bbf2420bc2c20d6086c71d1c803c097ef25f9b930bf2ddb346cbdf14a7db8190"
+ },
+ "versions": {
+  "python": "3.13.18",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1"
+ },
+ "script": "scripts/rung5_calibrate.py",
+ "args": {
+  "terrains": 3,
+  "reps": 300,
+  "ref_reps": 900,
+  "design": 40,
+  "waves": 3,
+  "truth_check": 100,
+  "disc_frac": 0.05,
+  "disc_abs": 0.02,
+  "steps": [
+   "truth"
+  ],
+  "seed": 0,
+  "jobs": 4,
+  "out_dir": "/home/user/runs_wip3/rung5_method",
+  "correction": "/home/user/wt-r5/data/aggregation_correction.json"
+ },
+ "true_scale": [
+  0.7,
+  2.0
+ ],
+ "pairs": [
+  [
+   "US",
+   "RU"
+  ],
+  [
+   "CN",
+   "IR"
+  ]
+ ],
+ "stopped": false,
+ "minutes": 25.2
+}

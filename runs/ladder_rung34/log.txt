@@ -1,0 +1,39 @@
+terrain t0: Synthetic (b=0.007, f=0.04, relief=79 m)  openness500=0.34 relief=74
+terrain t1: Synthetic (b=0.004, f=0.28, relief=45 m)  openness500=0.29 relief=41
+terrain t2: Synthetic (b=0.002, f=0.13, relief=22 m)  openness500=0.59 relief=20
+terrain t3: Synthetic (b=0.012, f=0.10, relief=33 m)  openness500=0.49 relief=31
+terrain t4: Synthetic (b=0.001, f=0.08, relief=64 m)  openness500=0.51 relief=59
+terrain t5: Synthetic (b=0.002, f=0.02, relief=9 m)  openness500=0.77 relief=8
+training terrains ['t0', 't1', 't2', 't4'], held out ['t5']
+resuming from runs/ladder_rung12/state.json: rungs [1, 2], pool of 55 vectors
+synthetic reference with hidden truth: {"theta0_tank": 0.00025, "theta0_at": 0.0005, "pk_tank_at": 0.7, "pk_at_tank": 0.5, "lam_blue": 3.0, "lam_red": 2.5, "k_det": 1.2, "b_threat": 1.0, "pk_inf_rinf": 0.5, "pk_rinf_inf": 0.45, "kappa_supp": 3.0, "supp_scale": 1.0, "fires_supp": 0.85, "bp_blue_mean": 0.5, "bp_red_mean": 0.55, "p_mission_recon": 0.5, "phi_fire": 5.0}
+Rung 3: 5 free parameters, 4 training terrains, 55 lower-rung vectors carried up
+  rung 3 wave 1: 16/40 NROY (bonferroni, cutoff 3.65 on the largest I), min statistic = 2.24, box volume 0.388
+  rung 3 wave 2: 19/40 NROY (bonferroni, cutoff 3.65 on the largest I), min statistic = 1.60, box volume 0.213
+  35 vectors not ruled out; best point: theta0_tank=0.000197, theta0_at=0.000564, pk_tank_at=0.689, pk_at_tank=0.635, lam_blue=1.59, lam_red=1.34, k_det=0.93, b_threat=0.848, pk_inf_rinf=0.321, pk_rinf_inf=0.518, kappa_supp=2.77, supp_scale=0.918, fires_supp=0.74, bp_blue_mean=0.549, bp_red_mean=0.547
+Rung 4: 2 free parameters, 4 training terrains, 35 lower-rung vectors carried up
+  minimum-count screen (at least 10 expected events each way in 300 replications) leaves out 10 outputs: red_hit_gt1000
+  rung 4 wave 1: 28/40 NROY (bonferroni, cutoff 3.82 on the largest I), min statistic = 1.79, box volume 0.96
+  rung 4 wave 2: 30/40 NROY (bonferroni, cutoff 3.82 on the largest I), min statistic = 1.62, box volume 0.907
+  58 vectors not ruled out; best point: theta0_tank=0.000246, theta0_at=0.000491, pk_tank_at=0.663, pk_at_tank=0.455, lam_blue=2.44, lam_red=1.29, k_det=0.702, b_threat=0.303, pk_inf_rinf=0.635, pk_rinf_inf=0.532, kappa_supp=4.95, supp_scale=1.4, fires_supp=0.862, bp_blue_mean=0.465, bp_red_mean=0.5, p_mission_recon=0.269, phi_fire=3.28
+Pool of 58 not-ruled-out vectors vs truth (range, middle 90%, prior):
+  theta0_tank      [0.0001586, 0.000441]  90% [0.0001687, 0.0003669]  prior [0.00015, 0.0008]  truth 0.00025  inside
+  theta0_at        [0.0002354, 0.0006981]  90% [0.0003056, 0.0006586]  prior [0.0002, 0.0015]  truth 0.0005  inside
+  pk_tank_at       [0.5565, 0.8265]  90% [0.5612, 0.8132]  prior [0.4, 0.9]  truth 0.7  inside
+  pk_at_tank       [0.3881, 0.6455]  90% [0.3881, 0.6455]  prior [0.3, 0.85]  truth 0.5  inside
+  lam_blue         [1.334, 6.59]  90% [1.593, 5.923]  prior [1, 8]  truth 3  inside
+  lam_red          [1.096, 7.685]  90% [1.29, 6.826]  prior [1, 8]  truth 2.5  inside
+  k_det            [0.4713, 2.313]  90% [0.4713, 2.313]  prior [0.4, 2.5]  truth 1.2  inside
+  b_threat         [0.05812, 2.461]  90% [0.05812, 2.029]  prior [0, 2.5]  truth 1  inside
+  pk_inf_rinf      [0.3207, 0.6876]  90% [0.3207, 0.6589]  prior [0.3, 0.7]  truth 0.5  inside
+  pk_rinf_inf      [0.3366, 0.6424]  90% [0.3407, 0.6424]  prior [0.3, 0.7]  truth 0.45  inside
+  kappa_supp       [1.333, 5.784]  90% [1.428, 5.676]  prior [1, 6]  truth 3  inside
+  supp_scale       [0.5264, 1.439]  90% [0.5264, 1.439]  prior [0.5, 1.5]  truth 1  inside
+  fires_supp       [0.504, 0.92]  90% [0.5098, 0.9075]  prior [0.5, 0.95]  truth 0.85  inside
+  bp_blue_mean     [0.3673, 0.616]  90% [0.3784, 0.6057]  prior [0.3, 0.7]  truth 0.5  inside
+  bp_red_mean      [0.3777, 0.6544]  90% [0.3777, 0.6488]  prior [0.35, 0.75]  truth 0.55  inside
+  p_mission_recon  [0.2053, 0.7891]  90% [0.2376, 0.7662]  prior [0.2, 0.8]  truth 0.5  inside
+  phi_fire         [1.008, 9.765]  90% [1.174, 8.92]  prior [1, 10]  truth 5  inside
+Held-out coverage at 90%: 0.97 over 136 outputs
+error-trend flags: 0 of 55
+wrote /home/user/runs_wip3/ladder_rung34

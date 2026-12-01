@@ -1,0 +1,14 @@
+rung 5: 3 terrains x 2 pairings; 300 replications per candidate, reference 900; steps ['entity']
+  entity reference t0/US-RU: p_win 0.461, att_loss 0.436, def_loss 0.409, minutes 4.258
+  entity reference t0/CN-IR: p_win 0.421, att_loss 0.432, def_loss 0.408, minutes 5.421
+  entity reference t1/US-RU: p_win 0.526, att_loss 0.417, def_loss 0.457, minutes 3.635
+  entity reference t1/CN-IR: p_win 0.508, att_loss 0.400, def_loss 0.459, minutes 4.868
+  entity reference t2/US-RU: p_win 0.644, att_loss 0.357, def_loss 0.476, minutes 4.965
+  entity reference t2/CN-IR: p_win 0.540, att_loss 0.376, def_loss 0.435, minutes 6.375
+raw gaps (aggregate - entity, kill_scale 1, 1): p_win +0.405, att_loss -0.211, def_loss +0.236, minutes +1.169
+entity fit: history match against the entity engine (discrepancy 0.05 x ref + 0.02)
+STOPPED: rung 5 wave 1: every candidate ruled out (smallest statistic 3.83 vs cutoff 3.00); best pair kill_scale_att 0.399, kill_scale_def 1.852
+  att_loss gap at that pair by case (aggregate - entity): t0/US-RU +0.043, t0/CN-IR +0.028, t1/US-RU +0.034, t1/CN-IR -0.036, t2/US-RU +0.064, t2/CN-IR -0.003
+  def_loss gap at that pair by case (aggregate - entity): t0/US-RU -0.166, t0/CN-IR -0.162, t1/US-RU +0.108, t1/CN-IR +0.135, t2/US-RU -0.025, t2/CN-IR +0.011
+  shipped correction 0.628, 2.537: statistic 3.67; att_loss mean gap +0.018, by case +0.035, +0.025, +0.047, -0.056, +0.062, -0.007; def_loss mean gap +0.007, by case -0.149, -0.154, +0.152, +0.160, +0.004, +0.027
+/home/user/wt-r5/data/aggregation_correction.json left unchanged
