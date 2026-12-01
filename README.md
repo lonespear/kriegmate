@@ -10,9 +10,11 @@ procedure with an explicit path from notional parameters to fitted ones.
 are unit-tested and reproduce known answers. The combat model itself is *notional*: every
 parameter, nation catalog and command-and-control profile is invented or derived from open
 sources, and nothing here has been fitted to, or checked against, a real engagement or a
-higher-fidelity reference model. The one calibration that has been run (rung 5) fits one of this
-repository's engines against the other. **Do not use any number here operationally.** The
-contribution on offer is the analysis method, not the answers.
+higher-fidelity reference model. Rungs 1–4 have been climbed against a synthetic truth (the
+engine itself at hidden values), which tests the method, not the model; rung 5 tries to fit one
+of this repository's engines against the other and finds that no single correction does.
+**Do not use any number here operationally.** The contribution on offer is the analysis method,
+not the answers.
 
 The repository is new (first published 2026-09-17) and under active development.
 
@@ -91,7 +93,8 @@ identical draws for every mechanic they share.
 The **aggregate brigade engine** (`sim/brigade.py`) fights brigades of four notional nations on a
 30 km box. It is derived as a **mean-field (Poisson-thinned) limit of the same kill chain**
 (see [Appendix A.19](docs/appendix-a-methodology.md)), then bias-corrected against the entity
-engine (rung 5, below). It is not Lanchester either. Its results are in
+engine on average (rung 5, below; the correction does not hold terrain by terrain). It is not
+Lanchester either. Its results are in
 [technical reference §19.4](docs/technical-reference.md#194-what-it-shows), every rate with a
 Wilson interval and a replication count, from `runs/brigade_table.json`.
 
@@ -107,20 +110,21 @@ Wilson interval and a replication count, from `runs/brigade_table.json`.
 | Kim–Nelson selects the best of four known Gaussian systems | `test_kn_selects_best_system` | **verified** |
 | Kaplan–Meier and Aalen–Johansen recover exponential truths under censoring | `test_kaplan_meier_exponential`, `test_aalen_johansen_competing_exponentials` | **verified** |
 | GP metamodel + Sobol recover a known additive function | `test_metamodel_and_sobol_on_known_function` | **verified** |
-| History matching retains a hidden synthetic truth and shrinks the NROY volume | `test_history_match_keeps_truth_and_shrinks`, `runs/ladder_rung12/` | **verified** |
-| The NROY cutoff rules out the true parameters at about its stated rate (5%) however many outputs there are | `test_cutoff_rule_controls_false_rejection_of_the_truth`, `test_minimum_count_screen_drops_hit_rates_with_too_few_hits_or_misses`, `runs/truth_check_rung*.json` | **verified at rung 1** (4/100; old rule 10/100). **Close at rung 2**: 22/300 (7%) once hit rates with too few hits or misses are left out; 10/100 before, 24/100 under the old rule |
+| History matching retains a hidden synthetic truth and shrinks the NROY volume | `test_history_match_keeps_truth_and_shrinks`, `runs/ladder_rung12/`, `runs/ladder_rung34/` | **verified** at rungs 1–4 (all 17 truths inside); the volume shrinks little at rungs 3–4 because most of their parameters barely move the outcomes |
+| The NROY cutoff rules out the true parameters at about its stated rate (5%) however many outputs there are | `test_cutoff_rule_controls_false_rejection_of_the_truth`, `test_minimum_count_screen_drops_hit_rates_with_too_few_hits_or_misses`, `runs/truth_check_rung*.json` | **verified at rung 1** (4/100; old rule 10/100). **Close at rung 2**: 22/300 (7%) once hit rates with too few hits or misses are left out; 10/100 before, 24/100 under the old rule. Rung 3: 4/100 (fresh references). Rung 4: 3/50 with fresh references, but **19/100 against one reference draw**; rung 5 3/100 |
 | The ladder carries lower-rung uncertainty up, and stops when nothing fits | `test_lower_rung_pool_is_carried_up_not_a_single_point`, `test_empty_nroy_stops_the_climb_and_names_the_output` | **verified** |
 | Common random numbers reduce variance in a real paired comparison | `runs/headline.json` (ρ = 0.49, variance ratio 0.507) | **verified** |
 | Discretization: 15 s ticks are not converged; 7.5 s and 3.75 s agree at 25 m cells; 25 m and 12.5 m agree at 3.75 s | `runs/convergence.json` | **verified** |
 | The worked result's ranking (SBF ahead) holds at 25, 12.5, 6.25 and 3.125 m for its plan held fixed | `runs/cell_size_pinned.json` | **verified for that plan only**; re-planning on each grid flips it (`runs/cell_size_det.json`) |
-| The aggregate engine, corrected, tracks the entity engine to ≈0.01 in loss fractions | `data/aggregation_correction.json` | **verified against the entity engine only** |
+| The aggregate engine, corrected, tracks the entity engine in loss fractions | `runs/rung5/stopped.json` | **false case by case**: agrees to ≈0.01 on average over six company fights, but defender losses miss by ±0.15 depending on the ground; no multiplier pair fits every case |
 | Any parameter value, nation catalog, C2 profile, or resulting P(win) | — | **not validated — notional** |
 | Any statement about a real weapon system, unit, or army | — | **out of scope — do not quote** |
 
-`pytest -q` → **76 passed in 4 min 2 s** (2026-11-30, Linux, Python 3.13,
+`pytest -q` → **80 passed in 4 min 6 s** (2026-12-01, Linux, Python 3.13,
 `requirements-lock.txt`; includes the cutoff-rule, pool, stop-on-empty, same-ground and
-line-of-sight sampling tests, the minimum-count screen test and the synthetic-source tests). Not yet rerun on
-Windows.
+line-of-sight sampling tests, the minimum-count screen test, the synthetic-source tests, and the
+parallel-scoring, resume and rung-5 tests; run while calibration jobs shared the machine). Not
+yet rerun on Windows.
 
 **Synthetic rung-1 reference data.** Until real rung-1 data exists, `sim/sources/` builds a
 synthetic stand-in for each of the three kinds it could come from (published hit and kill curves,
@@ -252,26 +256,58 @@ Reading: one parameter — the AT team's probability of killing a tank — carri
 variance in every outcome at this rung. If this model were ever to be calibrated against data,
 that is the parameter the data has to pin down first.
 
+### Calibration rungs 3 and 4: what bigger fights pin down
+
+`python scripts/calibrate_ladder.py --rungs 3 4 --resume-from runs/ladder_rung12/state.json --jobs 4 --out runs/ladder_rung34`
+climbs from the frozen rung 1–2 results (its pool of 55 parameter vectors) through the platoon
+fight (rung 3: suppression and breakpoints) and the company-team fight (rung 4: fire-mission
+rate with recon, detection bonus for firing). The reference is the engine itself at hidden
+"true" values, so this tests the method, not the model. Committed as
+[`runs/ladder_rung34/`](runs/ladder_rung34/).
+
+- All 17 hidden values land inside the final pool's ranges; held-out coverage is 0.97.
+- **Identified, partly:** the two breakpoint means keep 0.62 and 0.69 of their prior range.
+- **Not identified:** the three suppression parameters (0.89–0.92 of the prior), the fire-mission
+  rate with recon (0.97) and the firing detection bonus (0.99).
+- **Rungs 1–2 after the climb:** nothing moved outside its earlier range; three parameters
+  narrowed (`pk_rinf_inf` 0.96 → 0.76, `lam_blue` 0.95 → 0.77, `theta0_at` 0.69 → 0.54).
+- **False rejection of the truth:** rung 3, 4/100 with a fresh reference each check; rung 4,
+  3/50 with fresh references but 19/100 against the one reference draw the climb used. The cutoff
+  controls the rate averaged over reference draws, not the rate given one unlucky draw
+  ([§8.7](docs/technical-reference.md#87-what-the-demo-run-showed)).
+
+Why the rung 3–4 parameters stay wide: `scripts/rung_sensitivity.py` swings each one across its
+whole prior with everything else at the truth. The breakpoints move P(win) by 0.25–0.34 (10–25
+standard errors at 600 replications); suppression, the fire-mission rate and the detection bonus
+move it by 0.09 at most (3.5 standard errors at most), not much more than the cutoff of
+3.65–3.82. More waves cannot fix that; a vignette where those mechanics decide the fight, or many more replications, can.
+
 ### Rung 5: correcting the aggregate engine against the entity engine
 
-`python scripts/rung5_calibrate.py` fits two multipliers on the aggregate direct-fire kill rates
-so that mean loss fractions match the entity engine on the same company fight (three synthetic
-terrains, US→RU and CN→IR, 200 replications). P(win) and duration are not fitted and are reported
-as residuals. The shipped fit is committed as
-[`data/aggregation_correction.json`](data/aggregation_correction.json):
+**No single correction makes the brigade engine agree with the entity engine.** Rung 5 now
+history-matches the two kill-rate multipliers the same way rungs 1–4 are matched:
+`python scripts/rung5_calibrate.py --jobs 2` runs the same company fight in both engines (three
+synthetic terrains, US→RU and CN→IR, 900 entity replications per case) and rules out every
+multiplier pair whose attacker or defender loss fraction misses any of the six cases by more than
+Monte Carlo noise plus a 5% + 0.02 tolerance.
 
-| | corrected − entity |
-|---|---|
-| P(win) | +0.048 |
-| attacker loss fraction | +0.015 |
-| defender loss fraction | +0.010 |
-| minutes | +0.91 |
-| kill-rate multipliers | attacker→defender **0.628**, defender→attacker **2.537** |
+- **The method works where the answer is known.** With the brigade engine itself as the
+  reference at hidden multipliers (0.7, 2.0), both land inside the not-ruled-out ranges
+  ([0.567, 0.723] and [1.669, 2.049]), and the cutoff rules the hidden pair out 3 times in 100
+  ([`runs/rung5/method/`](runs/rung5/method/)).
+- **Against the entity engine, every pair is ruled out** in the first wave (smallest statistic
+  3.83 against a cutoff of 3.00). The shipped correction (0.63, 2.54) is ruled out too (3.67).
+- **Why:** the gap depends on the ground. At the shipped correction, the brigade engine's
+  defender loss fraction is 0.15 too low on one terrain and 0.15–0.16 too high on another, in
+  both nation pairings. Averaged over the six cases that is +0.007, which is why the old fit,
+  which matched averages, reported agreement to about 0.01.
+  ([`runs/rung5/stopped.json`](runs/rung5/stopped.json))
 
-The uncorrected gap (P(win) +0.41, loss fractions −0.22 / +0.23) is regenerated with
-`python scripts/aggregation_check.py --raw`; **that output is not committed.** Note what this
-calibration is and is not: it makes one of this repository's engines agree with the other. It is
-not validation, and it is fitted at company scale and applied at brigade scale.
+`data/aggregation_correction.json` is left as it was, so the brigade results
+(`runs/brigade_table.json`) are unchanged, but read it as an average correction that is off by about ±0.15 in defender losses on any one
+piece of ground. The uncorrected gap (P(win) +0.41, loss fractions −0.21 / +0.24) is in
+`runs/rung5/log.txt`. This calibration only ever makes one of this repository's engines agree
+with the other; it is not validation.
 
 ---
 
@@ -280,7 +316,7 @@ not validation, and it is fitted at company scale and applied at brigade scale.
 ```bash
 python -m venv .venv && source .venv/bin/activate     # Python 3.10+; results produced on 3.13
 pip install -r requirements-lock.txt                  # exact versions; requirements.txt has bounds
-python -m pytest -q                                   # 76 tests
+python -m pytest -q                                   # 80 tests
 
 streamlit run app.py                                  # company team, real or synthetic ground
 streamlit run app_brigade.py                          # brigade vs brigade (US / CN / RU / IR)
@@ -292,6 +328,9 @@ python scripts/doe_sobol.py --rung 1 --design 24 --reps 300   # the Sobol table 
 python scripts/brigade_table.py --reps 100            # the brigade pairing table
 python scripts/compare_coas.py                        # Kim-Nelson selection over 8 Blue COAs
 python scripts/calibrate_ladder.py --truth-check 20    # history matching, rungs 1-2
+python scripts/calibrate_ladder.py --rungs 3 4 --resume-from runs/ladder_rung12/state.json --jobs 4  # rungs 3-4
+python scripts/rung_sensitivity.py --rung 3 --out runs/sens3.json   # which rung-3 parameters move outcomes
+python scripts/rung5_calibrate.py --jobs 2             # rung 5: brigade engine vs entity engine
 ```
 
 The apps work fully offline on synthetic ground. Real ground needs network access to Nominatim,
@@ -371,6 +410,12 @@ Every method below is implemented, unit-tested, and derived in
 - Rung 2's choice-model parameters (`lam_blue`, `lam_red`, `b_threat`) are **not identifiable**
   from aggregate outcomes. Identifying them needs choice-level data (who shot whom, when, with
   what alternatives available).
+- Rungs 3 and 4 pin down only the breakpoints. Suppression, the fire-mission rate and the
+  firing detection bonus barely move the outcomes of the current vignettes, so the match leaves
+  them near their whole prior ranges.
+- The brigade engine's rung-5 correction is right on average over six company fights but off by
+  about ±0.15 in defender losses on any single terrain, and no pair of kill-rate multipliers
+  fixes that ([§19.7](docs/technical-reference.md#197-rung-5-the-aggregation-correction-scriptsrung5_calibratepy)).
 - The history-matching NROY box is axis-aligned. The ladder now carries the actual NROY vectors
   up and predicts from them, so correlations survive in the pool, but each wave still samples the
   box, which wastes points when the NROY set is thin and tilted.
@@ -402,8 +447,10 @@ such throughout. They are not intelligence products and carry no claim about any
 2. Bring rung 2's false rejection of the truth the rest of the way to 5% (now 22/300 with the
    minimum-count screen): check each output's variance at the truth and correct the ones that
    run low ([technical reference §8.7](docs/technical-reference.md#87-what-the-demo-run-showed)).
-3. Commit a result artifact and manifest for every remaining quoted number (the raw aggregation
-   gap, the C2 study).
+3. Add vignettes where suppression and indirect fires decide the fight, so rungs 3–4 can
+   identify those parameters, and give the brigade engine a terrain-dependent exposure term so
+   rung 5 matches case by case.
+4. Commit a result artifact and manifest for every remaining quoted number (the C2 study).
 
 **Validation: the first rung against real data.** Nothing here is validated, and the cheapest
 credible first step is rung 1 against published probability-of-hit versus range curves for a
