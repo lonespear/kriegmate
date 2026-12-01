@@ -1,0 +1,364 @@
+{
+ "rung": 4,
+ "reps": 600,
+ "terrain": 0,
+ "rows": [
+  {
+   "param": "p_mission_recon",
+   "lo": 0.2,
+   "hi": 0.8,
+   "vignette": "SBF/R0F0/Late",
+   "p_win": {
+    "change": 0.0,
+    "z": 0.0
+   },
+   "blue_loss_frac": {
+    "change": 0.0,
+    "z": 0.0
+   },
+   "red_loss_frac": {
+    "change": 0.0,
+    "z": 0.0
+   },
+   "minutes": {
+    "change": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "param": "p_mission_recon",
+   "lo": 0.2,
+   "hi": 0.8,
+   "vignette": "SBF/R0F1/Late",
+   "p_win": {
+    "change": 0.0,
+    "z": 0.0
+   },
+   "blue_loss_frac": {
+    "change": 0.0,
+    "z": 0.0
+   },
+   "red_loss_frac": {
+    "change": 0.0,
+    "z": 0.0
+   },
+   "minutes": {
+    "change": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "param": "p_mission_recon",
+   "lo": 0.2,
+   "hi": 0.8,
+   "vignette": "SBF/R1F0/Late",
+   "p_win": {
+    "change": 0.0,
+    "z": 0.0
+   },
+   "blue_loss_frac": {
+    "change": 0.0,
+    "z": 0.0
+   },
+   "red_loss_frac": {
+    "change": 0.0,
+    "z": 0.0
+   },
+   "minutes": {
+    "change": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "param": "p_mission_recon",
+   "lo": 0.2,
+   "hi": 0.8,
+   "vignette": "SBF/R1F1/Late",
+   "p_win": {
+    "change": 0.08166666666666667,
+    "z": 3.5136285585492213
+   },
+   "blue_loss_frac": {
+    "change": -0.03666666666666668,
+    "z": -3.0700361629677744
+   },
+   "red_loss_frac": {
+    "change": 0.01866666666666672,
+    "z": 2.4078323901492085
+   },
+   "minutes": {
+    "change": -0.07937499999999975,
+    "z": -0.5665563813629335
+   }
+  },
+  {
+   "param": "p_mission_recon",
+   "lo": 0.2,
+   "hi": 0.8,
+   "vignette": "Maneuver/R0F0/Late",
+   "p_win": {
+    "change": 0.0,
+    "z": 0.0
+   },
+   "blue_loss_frac": {
+    "change": 0.0,
+    "z": 0.0
+   },
+   "red_loss_frac": {
+    "change": 0.0,
+    "z": 0.0
+   },
+   "minutes": {
+    "change": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "param": "p_mission_recon",
+   "lo": 0.2,
+   "hi": 0.8,
+   "vignette": "Maneuver/R0F1/Late",
+   "p_win": {
+    "change": 0.0,
+    "z": 0.0
+   },
+   "blue_loss_frac": {
+    "change": 0.0,
+    "z": 0.0
+   },
+   "red_loss_frac": {
+    "change": 0.0,
+    "z": 0.0
+   },
+   "minutes": {
+    "change": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "param": "p_mission_recon",
+   "lo": 0.2,
+   "hi": 0.8,
+   "vignette": "Maneuver/R1F0/Late",
+   "p_win": {
+    "change": 0.0,
+    "z": 0.0
+   },
+   "blue_loss_frac": {
+    "change": 0.0,
+    "z": 0.0
+   },
+   "red_loss_frac": {
+    "change": 0.0,
+    "z": 0.0
+   },
+   "minutes": {
+    "change": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "param": "p_mission_recon",
+   "lo": 0.2,
+   "hi": 0.8,
+   "vignette": "Maneuver/R1F1/Late",
+   "p_win": {
+    "change": 0.03166666666666662,
+    "z": 2.033232794721243
+   },
+   "blue_loss_frac": {
+    "change": -0.02933333333333335,
+    "z": -3.2710996033310087
+   },
+   "red_loss_frac": {
+    "change": 0.008000000000000007,
+    "z": 1.1562576785832142
+   },
+   "minutes": {
+    "change": -0.1345833333333335,
+    "z": -0.668720684398458
+   }
+  },
+  {
+   "param": "phi_fire",
+   "lo": 1.0,
+   "hi": 10.0,
+   "vignette": "SBF/R0F0/Late",
+   "p_win": {
+    "change": 0.04166666666666663,
+    "z": 1.5059941703063402
+   },
+   "blue_loss_frac": {
+    "change": -0.019333333333333313,
+    "z": -1.5325636297589031
+   },
+   "red_loss_frac": {
+    "change": 0.014000000000000012,
+    "z": 1.630413211973824
+   },
+   "minutes": {
+    "change": -0.04104166666666664,
+    "z": -0.21456702877704345
+   }
+  },
+  {
+   "param": "phi_fire",
+   "lo": 1.0,
+   "hi": 10.0,
+   "vignette": "SBF/R0F1/Late",
+   "p_win": {
+    "change": 0.040000000000000036,
+    "z": 1.4697919986633503
+   },
+   "blue_loss_frac": {
+    "change": -0.017833333333333368,
+    "z": -1.4312831033333644
+   },
+   "red_loss_frac": {
+    "change": 0.013833333333333364,
+    "z": 1.5937061725701804
+   },
+   "minutes": {
+    "change": -0.015625,
+    "z": -0.1111535427192324
+   }
+  },
+  {
+   "param": "phi_fire",
+   "lo": 1.0,
+   "hi": 10.0,
+   "vignette": "SBF/R1F0/Late",
+   "p_win": {
+    "change": 0.0033333333333332993,
+    "z": 0.1317909846301073
+   },
+   "blue_loss_frac": {
+    "change": -0.0034999999999999476,
+    "z": -0.27582946603968966
+   },
+   "red_loss_frac": {
+    "change": 0.0006666666666665932,
+    "z": 0.08105003343662522
+   },
+   "minutes": {
+    "change": 0.15625,
+    "z": 0.9161657397675828
+   }
+  },
+  {
+   "param": "phi_fire",
+   "lo": 1.0,
+   "hi": 10.0,
+   "vignette": "SBF/R1F1/Late",
+   "p_win": {
+    "change": 0.016666666666666607,
+    "z": 0.7190045784292712
+   },
+   "blue_loss_frac": {
+    "change": -0.005166666666666653,
+    "z": -0.43298447253534583
+   },
+   "red_loss_frac": {
+    "change": 0.0029999999999998916,
+    "z": 0.3844670951152329
+   },
+   "minutes": {
+    "change": 0.07854166666666629,
+    "z": 0.5592224211749891
+   }
+  },
+  {
+   "param": "phi_fire",
+   "lo": 1.0,
+   "hi": 10.0,
+   "vignette": "Maneuver/R0F0/Late",
+   "p_win": {
+    "change": 0.0,
+    "z": 0.0
+   },
+   "blue_loss_frac": {
+    "change": -0.0009999999999999731,
+    "z": -0.10170313429142619
+   },
+   "red_loss_frac": {
+    "change": 0.000500000000000056,
+    "z": 0.06889646286569708
+   },
+   "minutes": {
+    "change": -0.008541666666666892,
+    "z": -0.04230740012273648
+   }
+  },
+  {
+   "param": "phi_fire",
+   "lo": 1.0,
+   "hi": 10.0,
+   "vignette": "Maneuver/R0F1/Late",
+   "p_win": {
+    "change": -0.0016666666666667052,
+    "z": -0.09798652589789104
+   },
+   "blue_loss_frac": {
+    "change": -0.0005000000000000004,
+    "z": -0.052955282035746544
+   },
+   "red_loss_frac": {
+    "change": 0.0008333333333333526,
+    "z": 0.11717048205408659
+   },
+   "minutes": {
+    "change": -0.005833333333333357,
+    "z": -0.02897421891197322
+   }
+  },
+  {
+   "param": "phi_fire",
+   "lo": 1.0,
+   "hi": 10.0,
+   "vignette": "Maneuver/R1F0/Late",
+   "p_win": {
+    "change": 0.0,
+    "z": 0.0
+   },
+   "blue_loss_frac": {
+    "change": -0.0006666666666666765,
+    "z": -0.06818156830673956
+   },
+   "red_loss_frac": {
+    "change": 0.000500000000000056,
+    "z": 0.06909446682553248
+   },
+   "minutes": {
+    "change": -0.006250000000000533,
+    "z": -0.030968214574562836
+   }
+  },
+  {
+   "param": "phi_fire",
+   "lo": 1.0,
+   "hi": 10.0,
+   "vignette": "Maneuver/R1F1/Late",
+   "p_win": {
+    "change": 0.0016666666666667052,
+    "z": 0.11123038568103123
+   },
+   "blue_loss_frac": {
+    "change": -0.0005000000000000004,
+    "z": -0.05648572813007913
+   },
+   "red_loss_frac": {
+    "change": 0.0008333333333334636,
+    "z": 0.12028508294557393
+   },
+   "minutes": {
+    "change": -0.0014583333333337833,
+    "z": -0.00724587767693226
+   }
+  }
+ ],
+ "max_abs_z": {
+  "p_mission_recon": 3.5136285585492213,
+  "phi_fire": 1.630413211973824
+ },
+ "note": "z treats the two runs as independent; they share a seed, so it is conservative"
+}

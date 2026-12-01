@@ -1,0 +1,72 @@
+[
+ {
+  "rung": 3,
+  "param": 0,
+  "width_first": 4.588967326806719,
+  "width_last": 4.438584977189864,
+  "shrink": 0.9672295880734675,
+  "centre_shift": -0.024255071545215223,
+  "overlap_last_two": 0.9672295880734675,
+  "stable": true
+ },
+ {
+  "rung": 3,
+  "param": 1,
+  "width_first": 0.9128352785190781,
+  "width_last": 0.8675320680167506,
+  "shrink": 0.9503708811782293,
+  "centre_shift": -0.019343487688021743,
+  "overlap_last_two": 0.9503708811782293,
+  "stable": true
+ },
+ {
+  "rung": 3,
+  "param": 2,
+  "width_first": 0.41602287515512903,
+  "width_last": 0.39544669219569295,
+  "shrink": 0.9505407414153284,
+  "centre_shift": -0.004399739927713697,
+  "overlap_last_two": 0.9505407414153284,
+  "stable": true
+ },
+ {
+  "rung": 3,
+  "param": 3,
+  "width_first": 0.24869540447594513,
+  "width_last": 0.22994699243101496,
+  "shrink": 0.9246129534060465,
+  "centre_shift": 0.006181985957741665,
+  "overlap_last_two": 0.9246129534060465,
+  "stable": true
+ },
+ {
+  "rung": 3,
+  "param": 4,
+  "width_first": 0.32104331275635983,
+  "width_last": 0.21495701378616794,
+  "shrink": 0.6695576741363215,
+  "centre_shift": 0.03273416582183808,
+  "overlap_last_two": 0.6695576741363215,
+  "stable": false
+ },
+ {
+  "rung": 4,
+  "param": 0,
+  "width_first": 0.5838294554124832,
+  "width_last": 0.5709415194008596,
+  "shrink": 0.9779251699410778,
+  "centre_shift": -0.002143911773847429,
+  "overlap_last_two": 0.9779251699410778,
+  "stable": true
+ },
+ {
+  "rung": 4,
+  "param": 1,
+  "width_first": 8.756946433671079,
+  "width_last": 8.39741765908317,
+  "shrink": 0.9589435909753318,
+  "centre_shift": -0.134200447749234,
+  "overlap_last_two": 0.9589435909753318,
+  "stable": true
+ }
+]

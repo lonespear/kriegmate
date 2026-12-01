@@ -1,0 +1,387 @@
+[
+ {
+  "metric": "p_win",
+  "descriptor": "forest_share",
+  "slope": -0.375,
+  "p_value": 0.9999999999999998,
+  "flag": false
+ },
+ {
+  "metric": "p_win",
+  "descriptor": "road_density",
+  "slope": -0.375,
+  "p_value": 0.9999999999999998,
+  "flag": false
+ },
+ {
+  "metric": "p_win",
+  "descriptor": "water_share",
+  "slope": 0.375,
+  "p_value": 0.9999999999999998,
+  "flag": false
+ },
+ {
+  "metric": "p_win",
+  "descriptor": "openness_500",
+  "slope": -0.01171875,
+  "p_value": 0.9999999999999998,
+  "flag": false
+ },
+ {
+  "metric": "p_win",
+  "descriptor": "openness_1500",
+  "slope": -0.004918981481481482,
+  "p_value": 0.9999999999999999,
+  "flag": false
+ },
+ {
+  "metric": "blue_loss_frac",
+  "descriptor": "forest_share",
+  "slope": 0.2708333333333333,
+  "p_value": 0.9999999999999998,
+  "flag": false
+ },
+ {
+  "metric": "blue_loss_frac",
+  "descriptor": "road_density",
+  "slope": 0.2708333333333333,
+  "p_value": 0.9999999999999998,
+  "flag": false
+ },
+ {
+  "metric": "blue_loss_frac",
+  "descriptor": "water_share",
+  "slope": -0.2708333333333333,
+  "p_value": 0.9999999999999998,
+  "flag": false
+ },
+ {
+  "metric": "blue_loss_frac",
+  "descriptor": "openness_500",
+  "slope": 0.008463541666666666,
+  "p_value": 0.9999999999999998,
+  "flag": false
+ },
+ {
+  "metric": "blue_loss_frac",
+  "descriptor": "openness_1500",
+  "slope": 0.002459490740740741,
+  "p_value": 0.9999999999999999,
+  "flag": false
+ },
+ {
+  "metric": "red_loss_frac",
+  "descriptor": "forest_share",
+  "slope": 0.0,
+  "p_value": 1.0,
+  "flag": false
+ },
+ {
+  "metric": "red_loss_frac",
+  "descriptor": "road_density",
+  "slope": 0.0,
+  "p_value": 1.0,
+  "flag": false
+ },
+ {
+  "metric": "red_loss_frac",
+  "descriptor": "water_share",
+  "slope": 0.0,
+  "p_value": 1.0,
+  "flag": false
+ },
+ {
+  "metric": "red_loss_frac",
+  "descriptor": "openness_500",
+  "slope": 0.0,
+  "p_value": 1.0,
+  "flag": false
+ },
+ {
+  "metric": "red_loss_frac",
+  "descriptor": "openness_1500",
+  "slope": 0.0,
+  "p_value": 1.0,
+  "flag": false
+ },
+ {
+  "metric": "minutes",
+  "descriptor": "forest_share",
+  "slope": -1.6666666666666667,
+  "p_value": 0.9999999999999998,
+  "flag": false
+ },
+ {
+  "metric": "minutes",
+  "descriptor": "road_density",
+  "slope": -1.6666666666666667,
+  "p_value": 0.9999999999999998,
+  "flag": false
+ },
+ {
+  "metric": "minutes",
+  "descriptor": "water_share",
+  "slope": 1.6666666666666667,
+  "p_value": 0.9999999999999998,
+  "flag": false
+ },
+ {
+  "metric": "minutes",
+  "descriptor": "openness_500",
+  "slope": -0.052083333333333336,
+  "p_value": 0.9999999999999998,
+  "flag": false
+ },
+ {
+  "metric": "minutes",
+  "descriptor": "openness_1500",
+  "slope": -0.03240740740740741,
+  "p_value": 0.9999999999999998,
+  "flag": false
+ },
+ {
+  "metric": "blue_hit_lt500",
+  "descriptor": "forest_share",
+  "slope": -0.5416666666666666,
+  "p_value": 0.9999999999999996,
+  "flag": false
+ },
+ {
+  "metric": "blue_hit_lt500",
+  "descriptor": "road_density",
+  "slope": -0.5416666666666666,
+  "p_value": 0.9999999999999996,
+  "flag": false
+ },
+ {
+  "metric": "blue_hit_lt500",
+  "descriptor": "water_share",
+  "slope": 0.5416666666666666,
+  "p_value": 0.9999999999999996,
+  "flag": false
+ },
+ {
+  "metric": "blue_hit_lt500",
+  "descriptor": "openness_500",
+  "slope": -0.016927083333333332,
+  "p_value": 0.9999999999999996,
+  "flag": false
+ },
+ {
+  "metric": "blue_hit_lt500",
+  "descriptor": "openness_1500",
+  "slope": -0.009837962962962963,
+  "p_value": 0.9999999999999997,
+  "flag": false
+ },
+ {
+  "metric": "blue_hit_500_1000",
+  "descriptor": "forest_share",
+  "slope": 0.0,
+  "p_value": 1.0,
+  "flag": false
+ },
+ {
+  "metric": "blue_hit_500_1000",
+  "descriptor": "road_density",
+  "slope": 0.0,
+  "p_value": 1.0,
+  "flag": false
+ },
+ {
+  "metric": "blue_hit_500_1000",
+  "descriptor": "water_share",
+  "slope": 0.0,
+  "p_value": 1.0,
+  "flag": false
+ },
+ {
+  "metric": "blue_hit_500_1000",
+  "descriptor": "openness_500",
+  "slope": 0.0,
+  "p_value": 1.0,
+  "flag": false
+ },
+ {
+  "metric": "blue_hit_500_1000",
+  "descriptor": "openness_1500",
+  "slope": 0.0,
+  "p_value": 1.0,
+  "flag": false
+ },
+ {
+  "metric": "blue_hit_gt1000",
+  "descriptor": "forest_share",
+  "slope": -0.09895833333333333,
+  "p_value": 0.9999999999999999,
+  "flag": false
+ },
+ {
+  "metric": "blue_hit_gt1000",
+  "descriptor": "road_density",
+  "slope": -0.09895833333333333,
+  "p_value": 0.9999999999999999,
+  "flag": false
+ },
+ {
+  "metric": "blue_hit_gt1000",
+  "descriptor": "water_share",
+  "slope": 0.09895833333333333,
+  "p_value": 0.9999999999999999,
+  "flag": false
+ },
+ {
+  "metric": "blue_hit_gt1000",
+  "descriptor": "openness_500",
+  "slope": -0.0030924479166666665,
+  "p_value": 0.9999999999999999,
+  "flag": false
+ },
+ {
+  "metric": "blue_hit_gt1000",
+  "descriptor": "openness_1500",
+  "slope": -0.0014829282407407406,
+  "p_value": 0.9999999999999999,
+  "flag": false
+ },
+ {
+  "metric": "red_hit_lt500",
+  "descriptor": "forest_share",
+  "slope": 0.5833333333333334,
+  "p_value": 0.9999999999999997,
+  "flag": false
+ },
+ {
+  "metric": "red_hit_lt500",
+  "descriptor": "road_density",
+  "slope": 0.5833333333333334,
+  "p_value": 0.9999999999999997,
+  "flag": false
+ },
+ {
+  "metric": "red_hit_lt500",
+  "descriptor": "water_share",
+  "slope": -0.5833333333333334,
+  "p_value": 0.9999999999999997,
+  "flag": false
+ },
+ {
+  "metric": "red_hit_lt500",
+  "descriptor": "openness_500",
+  "slope": 0.018229166666666668,
+  "p_value": 0.9999999999999997,
+  "flag": false
+ },
+ {
+  "metric": "red_hit_lt500",
+  "descriptor": "openness_1500",
+  "slope": 0.005208333333333333,
+  "p_value": 0.9999999999999999,
+  "flag": false
+ },
+ {
+  "metric": "red_hit_500_1000",
+  "descriptor": "forest_share",
+  "slope": 0.0,
+  "p_value": 1.0,
+  "flag": false
+ },
+ {
+  "metric": "red_hit_500_1000",
+  "descriptor": "road_density",
+  "slope": 0.0,
+  "p_value": 1.0,
+  "flag": false
+ },
+ {
+  "metric": "red_hit_500_1000",
+  "descriptor": "water_share",
+  "slope": 0.0,
+  "p_value": 1.0,
+  "flag": false
+ },
+ {
+  "metric": "red_hit_500_1000",
+  "descriptor": "openness_500",
+  "slope": 0.0,
+  "p_value": 1.0,
+  "flag": false
+ },
+ {
+  "metric": "red_hit_500_1000",
+  "descriptor": "openness_1500",
+  "slope": -0.004629629629629629,
+  "p_value": 0.9999999999999999,
+  "flag": false
+ },
+ {
+  "metric": "blue_kill_per_hit",
+  "descriptor": "forest_share",
+  "slope": -0.14583333333333334,
+  "p_value": 0.9999999999999998,
+  "flag": false
+ },
+ {
+  "metric": "blue_kill_per_hit",
+  "descriptor": "road_density",
+  "slope": -0.14583333333333334,
+  "p_value": 0.9999999999999998,
+  "flag": false
+ },
+ {
+  "metric": "blue_kill_per_hit",
+  "descriptor": "water_share",
+  "slope": 0.14583333333333334,
+  "p_value": 0.9999999999999998,
+  "flag": false
+ },
+ {
+  "metric": "blue_kill_per_hit",
+  "descriptor": "openness_500",
+  "slope": -0.004557291666666667,
+  "p_value": 0.9999999999999998,
+  "flag": false
+ },
+ {
+  "metric": "blue_kill_per_hit",
+  "descriptor": "openness_1500",
+  "slope": -0.0030381944444444445,
+  "p_value": 0.9999999999999998,
+  "flag": false
+ },
+ {
+  "metric": "red_kill_per_hit",
+  "descriptor": "forest_share",
+  "slope": -0.8333333333333334,
+  "p_value": 0.9999999999999994,
+  "flag": false
+ },
+ {
+  "metric": "red_kill_per_hit",
+  "descriptor": "road_density",
+  "slope": -0.8333333333333334,
+  "p_value": 0.9999999999999994,
+  "flag": false
+ },
+ {
+  "metric": "red_kill_per_hit",
+  "descriptor": "water_share",
+  "slope": 0.8333333333333334,
+  "p_value": 0.9999999999999994,
+  "flag": false
+ },
+ {
+  "metric": "red_kill_per_hit",
+  "descriptor": "openness_500",
+  "slope": -0.026041666666666668,
+  "p_value": 0.9999999999999994,
+  "flag": false
+ },
+ {
+  "metric": "red_kill_per_hit",
+  "descriptor": "openness_1500",
+  "slope": -0.0005787037037037037,
+  "p_value": 1.0,
+  "flag": false
+ }
+]
