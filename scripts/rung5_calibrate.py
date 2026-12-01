@@ -279,10 +279,24 @@ def main():
             info = dict(e.info, cases=[c["name"] for c in cs],
                         reference={c["name"]: {m: r[m][0] for m in REPORTED} for c, r in zip(cs, ref)},
                         raw_gaps={m: float(np.mean([o[m][0] - r[m][0] for o, r in zip(raw, ref)])) for m in REPORTED})
+            # how the correction already shipped does, case by case (fresh seed, reference-size runs)
+            if os.path.exists(a.correction):
+                old = json.load(open(a.correction))
+                pair = (old["kill_scale_att"], old["kill_scale_def"])
+                sh = run_jobs(_eval, [(pair, [a.seed, 6, 2])], cs, a.ref_reps, 1)[0]
+                info["shipped"] = dict(kill_scale=list(pair), stat=float(rule_statistic(
+                    implausibilities(sh, ref, MATCHED, a.disc_frac, a.disc_abs).values(), "bonferroni", 0.05)[0]),
+                    gaps={m: [float(o[m][0] - r[m][0]) for o, r in zip(sh, ref)] for m in REPORTED},
+                    mean_gaps={m: float(np.mean([o[m][0] - r[m][0] for o, r in zip(sh, ref)])) for m in REPORTED})
             log(f"STOPPED: {e}; best pair kill_scale_att {info['best'][0]:.3f}, kill_scale_def {info['best'][1]:.3f}")
             for m in MATCHED:
                 log(f"  {m} gap at that pair by case (aggregate - entity): " + ", ".join(
                     f"{n} {g:+.3f}" for n, g in zip(info["cases"], info["gaps_at_best"][m])))
+            if "shipped" in info:
+                sh = info["shipped"]
+                log(f"  shipped correction {sh['kill_scale'][0]:.3f}, {sh['kill_scale'][1]:.3f}: statistic {sh['stat']:.2f}; "
+                    + "; ".join(f"{m} mean gap {sh['mean_gaps'][m]:+.3f}, by case " + ", ".join(
+                        f"{g:+.3f}" for g in sh["gaps"][m]) for m in MATCHED))
             log(f"{a.correction} left unchanged")
             json.dump(info, open(os.path.join(a.out_dir, "stopped.json"), "w"), indent=1)
             write_manifest(a, t0, stopped=True)
