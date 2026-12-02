@@ -8,7 +8,7 @@ import streamlit as st
 
 from sim import stats
 from sim.brigade import ATTACK_COAS, DEFEND_COAS, MANEUVER, BrigadeSim, synthetic_brigade_terrain
-from sim.nations import CLASSES, NATIONS
+from sim.nations import CLASSES, NATIONS, brigade_types, nation_for
 
 st.set_page_config(page_title="Brigade COA game", layout="wide")
 st.title("Brigade against brigade")
@@ -19,6 +19,8 @@ with st.sidebar:
     st.header("Forces")
     att = st.selectbox("Attacker", list(NATIONS), format_func=lambda c: NATIONS[c].name, index=0)
     dfn = st.selectbox("Defender", list(NATIONS), format_func=lambda c: NATIONS[c].name, index=1)
+    att_type = st.selectbox("Attacker brigade type", brigade_types(att)) if brigade_types(att) else None
+    def_type = st.selectbox("Defender brigade type", brigade_types(dfn)) if brigade_types(dfn) else None
     att_bdes = st.slider("Attacking brigades", 1, 3, 2)
     def_bdes = st.slider("Defending brigades", 1, 3, 1)
     att_str = st.slider("Attacker strength", 0.5, 1.0, 1.0, 0.05)
@@ -37,8 +39,8 @@ with st.sidebar:
     run_game = st.button("Solve the 3×3 COA game", width="stretch")
 
 with st.expander("Notional catalogs in play"):
-    for code in (att, dfn):
-        n = NATIONS[code]
+    for code, kind in ((att, att_type), (dfn, def_type)):
+        n = nation_for(code, kind)
         st.markdown(f"**{n.name}** — {n.notes}")
         st.dataframe(pd.DataFrame([dict(cls=c, platform=e.name, theta0_mrad=e.theta0 * 1e3, sensor=e.sensor,
                                         fire_rate=e.fire_rate, protection=e.protection, warhead=e.warhead,
@@ -61,16 +63,16 @@ t = ground(tseed, relief, cover)
 
 if run:
     with st.spinner("Running…"):
-        sim = BrigadeSim(t, NATIONS[att], NATIONS[dfn], att_coa, def_coa, att_bdes=att_bdes, def_bdes=def_bdes,
+        sim = BrigadeSim(t, nation_for(att, att_type), nation_for(dfn, def_type), att_coa, def_coa, att_bdes=att_bdes, def_bdes=def_bdes,
                          att_strength=att_str, def_strength=def_str)
         st.session_state.bres = sim.run(int(reps), seed=seed, n_log=1, log_every=5)
-        st.session_state.bmeta = dict(att=att, dfn=dfn, att_coa=att_coa, def_coa=def_coa)
+        st.session_state.bmeta = dict(att=att, dfn=dfn, att_coa=att_coa, def_coa=def_coa, att_type=att_type, def_type=def_type)
 
 if run_game:
     cells, prog = {}, st.progress(0.0, "COA matrix…")
     for i, ac in enumerate(ATTACK_COAS):
         for j, dc in enumerate(DEFEND_COAS):
-            sim = BrigadeSim(t, NATIONS[att], NATIONS[dfn], ac, dc, att_bdes=att_bdes, def_bdes=def_bdes,
+            sim = BrigadeSim(t, nation_for(att, att_type), nation_for(dfn, def_type), ac, dc, att_bdes=att_bdes, def_bdes=def_bdes,
                              att_strength=att_str, def_strength=def_str)
             cells[i, j] = sim.run(int(reps), seed=seed, n_log=0).win
             prog.progress((i * 3 + j + 1) / 9, f"{ac} vs {dc}")
@@ -80,7 +82,8 @@ if run_game:
 res = st.session_state.get("bres")
 if res is not None:
     meta = st.session_state.bmeta
-    st.subheader(f"{NATIONS[meta['att']].name} ({meta['att_coa']}) attacks {NATIONS[meta['dfn']].name} ({meta['def_coa']})")
+    st.subheader(f"{nation_for(meta['att'], meta.get('att_type')).name} ({meta['att_coa']}) attacks "
+                 f"{nation_for(meta['dfn'], meta.get('def_type')).name} ({meta['def_coa']})")
     lo, hi = stats.wilson(res.win.sum(), res.n)
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("P(objective seized)", f"{res.win.mean():.2f}", f"[{lo:.2f}, {hi:.2f}]", delta_color="off")

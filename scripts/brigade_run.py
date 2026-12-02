@@ -11,7 +11,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from sim.brigade import ATTACK_COAS, DEFEND_COAS, BrigadeSim, synthetic_brigade_terrain   # noqa: E402
-from sim.nations import CLASSES, NATIONS                                                  # noqa: E402
+from sim.nations import BRIGADE_TYPES, CLASSES, NATIONS, nation_for                       # noqa: E402
 from sim.stats import aalen_johansen, mean_ci, wilson                                       # noqa: E402
 
 
@@ -19,6 +19,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--attacker", default="US", choices=list(NATIONS))
     ap.add_argument("--defender", default="RU", choices=list(NATIONS))
+    kinds = sorted({k for v in BRIGADE_TYPES.values() for k in v})
+    ap.add_argument("--att-type", default=None, choices=kinds, help="attacker brigade type (U.S.: armored, stryker, mobile)")
+    ap.add_argument("--def-type", default=None, choices=kinds, help="defender brigade type")
     ap.add_argument("--att-coa", default="two_up", choices=ATTACK_COAS)
     ap.add_argument("--def-coa", default="forward", choices=DEFEND_COAS)
     ap.add_argument("--att-bdes", type=int, default=1)
@@ -32,11 +35,15 @@ def main():
     ap.add_argument("--cover", type=float, default=0.2)
     a = ap.parse_args()
     t = synthetic_brigade_terrain(seed=a.terrain_seed, relief=a.relief, cover=a.cover)
-    sim = BrigadeSim(t, NATIONS[a.attacker], NATIONS[a.defender], a.att_coa, a.def_coa,
+    try:
+        att, dfn = nation_for(a.attacker, a.att_type), nation_for(a.defender, a.def_type)
+    except KeyError as e:
+        ap.error(e.args[0])
+    sim = BrigadeSim(t, att, dfn, a.att_coa, a.def_coa,
                      att_bdes=a.att_bdes, def_bdes=a.def_bdes, att_strength=a.att_strength, def_strength=a.def_strength)
     r = sim.run(a.reps, seed=a.seed, n_log=0)
     lo, hi = wilson(r.win.sum(), r.n)
-    print(f"{NATIONS[a.attacker].name} x{a.att_bdes} ({a.att_coa}) attacks {NATIONS[a.defender].name} x{a.def_bdes} ({a.def_coa})")
+    print(f"{att.name} x{a.att_bdes} ({a.att_coa}) attacks {dfn.name} x{a.def_bdes} ({a.def_coa})")
     print(f"  attacker platforms {int(r.att_n0.sum())}, defender {int(r.def_n0.sum())}, {a.reps} replications")
     print(f"  P(objective seized)  {r.win.mean():.3f}  [{lo:.3f}, {hi:.3f}]")
     m, l, h = mean_ci(r.att_loss_frac()); print(f"  attacker maneuver losses  {m:.3f} [{l:.3f}, {h:.3f}]")

@@ -1,11 +1,12 @@
 """Nation catalogs, the aggregate brigade engine, and the game solver."""
 import numpy as np
+import pytest
 
 from sim.brigade import (ATTACK_COAS, DEFEND_COAS, ENG, HELO, MANEUVER, ROLE_AVIATION, ROLE_ENGINEER, ROLE_SUPPORT,
                          BrigadeSim, BrigadeTerrain, build_force, load_correction, rasterize_coarse,
                          synthetic_brigade_terrain, brigade_terrain_from)
 from sim.engine import simulate
-from sim.nations import CLASSES, NATIONS, entity_params, pk_matrix
+from sim.nations import BRIGADE_TYPES, CLASSES, NATIONS, brigade_types, entity_params, nation_for, pk_matrix
 from sim.scenario import Scenario, ScenarioConfig
 from sim.stats import bootstrap_game_value, solve_zero_sum
 from sim.terrain import synthetic_terrain
@@ -139,3 +140,45 @@ def test_c2_profile_override_changes_behaviour():
     db = [e[4] - e[0] for rep in b.c2_events for e in rep if e[2] == "reserve" and e[3] == "observed"]
     if da and db:
         assert np.mean(da) > np.mean(db)          # ten times the latency
+
+
+def test_us_brigade_types_are_variants_not_nations():
+    assert set(NATIONS) == {"US", "RU", "CN", "IR"}                      # brigade types add no nation
+    assert brigade_types("US") == ["armored", "stryker", "mobile"] and brigade_types("RU") == []
+    assert nation_for("US") is NATIONS["US"] and nation_for("US", "armored") is NATIONS["US"]
+    assert nation_for("RU") is NATIONS["RU"]
+    with pytest.raises(KeyError):
+        nation_for("RU", "stryker")
+    with pytest.raises(KeyError):
+        nation_for("US", "airborne")
+    tank, ifv = CLASSES.index("tank"), CLASSES.index("ifv")
+    base = NATIONS["US"]
+    for kind in ("stryker", "mobile"):
+        n = BRIGADE_TYPES["US"][kind]
+        assert n.code == "US" and n.quality == base.quality and n.name != base.name
+        assert set(n.equipment) == set(CLASSES)                          # every class still has an entry
+        f = build_force(n, 0)
+        assert f.n0[:, tank].sum() == 0 and f.n0[:, ifv].sum() > 0       # no tanks, carriers present
+        assert n.eq("ifv").protection < base.eq("ifv").protection        # carriers are lighter than a Bradley
+        assert n.eq("ifv").secondary_warhead < 0                         # and carry no vehicle ATGM
+        assert f.n0[:, CLASSES.index("atgm")].sum() > build_force(base, 0).n0[:, CLASSES.index("atgm")].sum()
+        assert f.lineage == ["US"] * f.N                                 # same C2 lineage as the armored brigade
+    assert nation_for("US", "mobile").eq("ifv").warhead == 0             # a squad vehicle has no cannon
+    assert nation_for("US", "mobile").recon_uas > base.recon_uas
+
+
+def test_us_brigade_types_fight_in_both_roles():
+    t = synthetic_brigade_terrain(seed=2, half=12000, cell=400)
+    tank = CLASSES.index("tank")
+    for kind in ("stryker", "mobile"):
+        us = nation_for("US", kind)
+        att = BrigadeSim(t, us, NATIONS["RU"], "two_up", "forward", att_bdes=2).run(3, seed=1, n_log=0)
+        dfn = BrigadeSim(t, NATIONS["RU"], us, "penetration", "depth").run(3, seed=1, n_log=0)
+        again = BrigadeSim(t, us, NATIONS["RU"], "two_up", "forward", att_bdes=2).run(3, seed=1, n_log=0)
+        assert (att.att_losses == again.att_losses).all() and (att.minutes == again.minutes).all()
+        assert att.att_n0[tank] == 0 and att.att_losses[:, tank].sum() == 0 and dfn.def_n0[tank] == 0
+        for r in (att, dfn):
+            assert np.isfinite(r.minutes).all() and (r.att_losses <= r.att_n0 + 1e-9).all()
+            assert (r.def_losses <= r.def_n0 + 1e-9).all() and 0 <= r.win.mean() <= 1
+        assert att.att_losses.sum() > 0 and dfn.def_losses.sum() > 0
+

@@ -17,6 +17,10 @@ and the same brigade functional structure: three maneuver battalions, a cavalry/
 element, a fires battalion, an engineer battalion, a support battalion, an attack-aviation
 enabler (a two-ship team), and an air-defence posture expressed as one `shorad` factor.
 
+The United States also has two further brigade types, a Stryker brigade and a mobile brigade
+(BRIGADE_TYPES, nation_for). They use the same ten classes and the U.S. nation code, so their
+command-and-control lineage and profile are the U.S. ones; only equipment and structure differ.
+
 with the same attribute schema the entity engine uses (area, theta0, theta_s, theta_t, sensor,
 signature, fire_rate per 15 s, p_supp, supp_vuln, value, speed m per 15 s, protection tier,
 warhead tier, rmax_at / rmax_ap). Kill probabilities come from a warhead-vs-protection table
@@ -25,7 +29,7 @@ typed in, and the derivation is documented in one place.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 
@@ -147,6 +151,72 @@ US = Nation(
     notes="ABCT-like: three combined-arms battalions, a cavalry squadron, a fires battalion, a brigade engineer "
           "battalion, a support battalion, and a two-ship AH-64 attack weapons team. Modern fire control and "
           "thermals (low theta0, high sensor), fire-and-forget AT, fast C2, thin organic SHORAD.",
+)
+
+# ------------------------------------------------------------------ United States: Stryker and mobile brigades
+# Same nation, different brigade. Both keep code "US" (so C2 lineage, profile and quality are the
+# U.S. ones) and are reached through BRIGADE_TYPES / nation_for, not through NATIONS. Structures
+# follow open-source descriptions; every attribute value is as synthetic as the rest of this file.
+US_STRYKER = replace(
+    US, name="United States (Stryker brigade)",
+    equipment=dict(
+        US.equipment,
+        ifv=_e(name="Stryker ICV, 30 mm (notional)", cls="ifv", area=6.5, theta0=7e-4, theta_s=1.1e-3, theta_t=1e-3,
+               sensor=0.9, signature=1.0, fire_rate=0.7, p_supp=0.45, supp_vuln=0.2, value=0.7, speed=85,
+               protection=1, warhead=1, rmax=2000, per_company=14),
+        atgm=replace(US.equipment["atgm"], name="Javelin team / TOW section (notional)", per_company=9),
+        howitzer=_e(name="M777 battery, towed (notional)", cls="howitzer", area=6.0, theta0=1e-3, theta_s=1e-3,
+                    theta_t=1e-3, sensor=0.3, signature=1.0, fire_rate=0.0, p_supp=0.0, supp_vuln=0.8, value=0.9,
+                    speed=40, protection=0, warhead=0, rmax=24000, per_company=6, ind_lethality=0.030,
+                    rounds_per_min=2.0),
+        engineer=replace(US.equipment["engineer"], name="M1132 engineer squad vehicle (notional)", protection=1,
+                         per_company=12),
+    ),
+    brigade=dict(
+        battalions=[dict(tank=0, ifv=3)] * 3,                    # three Stryker infantry battalions, no tanks
+        inf_platoons_per_ifv_co=3, atgm_teams_per_bn=9,          # three Javelin teams per rifle company
+        recon_cos=3, cav_ifv_per_troop=4,                        # cavalry squadron: 3 troops, scouts + Strykers
+        howitzer_batteries=3, rocket_batteries=0,                # fires battalion: 3 x 6 towed M777
+        at_cos=1, engineer_cos=2, support_cos=3, aviation_teams=1, readiness=0.95),   # weapons troop: 9 ATGM vehicles
+    notes="Stryker brigade: three infantry battalions of three rifle companies in wheeled carriers, a cavalry "
+          "squadron with a weapons troop, a towed 155 mm fires battalion, engineer and support battalions, and the "
+          "same attack weapons team. No tanks. The carrier is one protection tier below a Bradley and has no "
+          "vehicle-mounted ATGM, so anti-armor rests on dismounted teams. Simplifications: every carrier is "
+          "modelled with the 30 mm gun, the weapons troop is modelled as nine more AT teams rather than TOW "
+          "vehicles, and battalion mortars are left out (as they are for every nation).",
+)
+
+US_MOBILE = replace(
+    US, name="United States (mobile brigade)", recon_uas=2.0,
+    equipment=dict(
+        US.equipment,
+        ifv=_e(name="Infantry Squad Vehicle (notional)", cls="ifv", area=4.0, theta0=2.5e-3, theta_s=5e-3,
+               theta_t=1e-3, sensor=0.7, signature=0.8, fire_rate=0.5, p_supp=0.25, supp_vuln=0.9, value=0.5,
+               speed=100, protection=1, warhead=0, rmax=800, per_company=11),
+        recon=replace(US.equipment["recon"], name="Multifunctional reconnaissance team (notional)", sensor=2.4),
+        howitzer=_e(name="Towed 105/155 mm battery (notional)", cls="howitzer", area=5.0, theta0=1e-3, theta_s=1e-3,
+                    theta_t=1e-3, sensor=0.3, signature=0.9, fire_rate=0.0, p_supp=0.0, supp_vuln=0.8, value=0.9,
+                    speed=40, protection=0, warhead=0, rmax=17500, per_company=6, ind_lethality=0.022,
+                    rounds_per_min=4.0),
+        engineer=replace(US.equipment["engineer"], name="Engineer squad, light (notional)", protection=1,
+                         per_company=8),
+        support=replace(US.equipment["support"], name="Forward support company trucks (notional)", per_company=16),
+    ),
+    brigade=dict(
+        battalions=[dict(tank=0, ifv=3)] * 3,                    # three infantry battalions in squad vehicles
+        inf_platoons_per_ifv_co=3, atgm_teams_per_bn=12,         # rifle-company Javelins plus the multi-purpose company
+        recon_cos=2, cav_ifv_per_troop=0,                        # brigade reconnaissance company + battalion scouts; no squadron
+        howitzer_batteries=3, rocket_batteries=0,                # towed fires battalion attached from division
+        at_cos=0, engineer_cos=1, support_cos=3, aviation_teams=1, readiness=0.95),   # one engineer company attached
+    notes="Mobile brigade: three light infantry battalions carried in unarmored squad vehicles, each with a "
+          "multi-purpose company, a brigade reconnaissance company in place of the cavalry squadron, and fires, "
+          "engineer and support elements attached from the division. No tanks and no armored carriers. Organic "
+          "drones raise the detection multiplier. Simplifications: the squad vehicle is carried as the company's "
+          "vehicle class at the light-vehicle protection tier (the lowest vehicle tier, which understates how "
+          "easily small arms stop an unarmored truck), and it stays with the company in the fight although in "
+          "practice it would be left behind the line, so vehicle losses are overstated; loitering munitions, "
+          "mortars and counter-drone systems are not modelled and are stood in for by more AT teams and the "
+          "higher detection multiplier.",
 )
 
 # ------------------------------------------------------------------ Russia (motor-rifle brigade-like)
@@ -277,6 +347,26 @@ IR = Nation(
 
 NATIONS = {n.code: n for n in (US, RU, CN, IR)}
 NATION_NAMES = {n.code: n.name for n in NATIONS.values()}
+
+# Brigade types per nation. The first entry of each is the nation's entry in NATIONS, so a caller
+# that ignores brigade types gets exactly what it got before they existed.
+BRIGADE_TYPES = {"US": {"armored": US, "stryker": US_STRYKER, "mobile": US_MOBILE}}
+
+
+def brigade_types(code):
+    """Names of the brigade types a nation has; a nation with one template has an empty list."""
+    return list(BRIGADE_TYPES.get(code, {}))
+
+
+def nation_for(code, brigade_type=None):
+    """The Nation object for a nation code and brigade type. None (or a nation without brigade
+    types) gives NATIONS[code]. An unknown type raises KeyError naming the valid ones."""
+    if brigade_type is None:
+        return NATIONS[code]
+    kinds = BRIGADE_TYPES.get(code, {})
+    if brigade_type not in kinds:
+        raise KeyError(f"{code} has no brigade type {brigade_type!r}; valid: {list(kinds) or 'none'}")
+    return kinds[brigade_type]
 
 
 # ------------------------------------------------------------------ derived kill probabilities
