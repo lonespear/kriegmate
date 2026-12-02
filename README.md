@@ -98,7 +98,8 @@ contributions. Every random number is drawn from a **named substream**, so two C
 identical draws for every mechanic they share.
 
 The **aggregate brigade engine** (`sim/brigade.py`) fights brigades of four notional nations on a
-30 km box. It is derived as a **mean-field (Poisson-thinned) limit of the same kill chain**
+30 km box. The U.S. has three brigade types (armored, Stryker, mobile; `--att-type` / `--def-type`,
+[technical reference §19.2](docs/technical-reference.md#192-nation-catalogs-and-brigade-structure-simnationspy)). It is derived as a **mean-field (Poisson-thinned) limit of the same kill chain**
 (see [Appendix A.19](docs/appendix-a-methodology.md)), then bias-corrected against the entity
 engine on average (rung 5, below; the correction does not hold terrain by terrain). It is not
 Lanchester either. Its results are in
@@ -169,11 +170,14 @@ Reproduce: `python scripts/adaptive_compare.py` (about 10 minutes).
 | Any parameter value, nation catalog, C2 profile, or resulting P(win) | — | **not validated — notional** |
 | Any statement about a real weapon system, unit, or army | — | **out of scope — do not quote** |
 
-`pytest -q` → **97 passed in 4 min 18 s** (2026-12-01, Linux, Python 3.13,
-`requirements-lock.txt`; includes the cutoff-rule, pool, stop-on-empty, same-ground and
-line-of-sight sampling tests, the minimum-count screen test, the synthetic-source tests, and the
-parallel-scoring, resume and rung-5 tests, and the adaptive-plan tests; four-core cloud Linux machine). Not
-yet rerun on Windows.
+`pytest -q` → **100 passed in 3 min 33 s** (2026-12-02, Linux, Python 3.13; numpy, scipy and
+scikit-learn at the `requirements-lock.txt` versions, pandas 3.0.5 and streamlit 1.68.0 in place
+of the locked 2.3.3 and 1.64.0; includes the cutoff-rule, pool, stop-on-empty, same-ground and
+line-of-sight sampling tests, the minimum-count screen test, the synthetic-source tests, the
+parallel-scoring, resume and rung-5 tests, the adaptive-plan tests, and the U.S. brigade-type
+tests; two-core cloud Linux machine). The last run on the full lock file was 97 passed in
+4 min 18 s on 2026-12-01, before the three brigade-type tests were added. Not yet rerun on
+Windows.
 
 **Synthetic rung-1 reference data.** Until real rung-1 data exists, `sim/sources/` builds a
 synthetic stand-in for each of the three kinds it could come from (published hit and kill curves,
@@ -365,10 +369,10 @@ with the other; it is not validation.
 ```bash
 python -m venv .venv && source .venv/bin/activate     # Python 3.10+; results produced on 3.13
 pip install -r requirements-lock.txt                  # exact versions; requirements.txt has bounds
-python -m pytest -q                                   # 97 tests
+python -m pytest -q                                   # 100 tests
 
 streamlit run app.py                                  # company team, real or synthetic ground
-streamlit run app_brigade.py                          # brigade vs brigade (US / CN / RU / IR)
+streamlit run app_brigade.py                          # brigade vs brigade (US / CN / RU / IR; US armored, Stryker or mobile)
 
 python scripts/headline.py                            # the worked result above
 python scripts/convergence.py --reps 1500             # the convergence table above

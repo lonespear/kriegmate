@@ -49,7 +49,8 @@ sim/
   calibrate.py            history matching, reference sources, stability/coverage/trend reports
   doe.py                  Latin hypercube design, GP metamodel, Sobol indices
   manifest.py             run manifests (code version, parameter hash, terrain snapshot)
-  nations.py              notional equipment catalogs and brigade templates for US, CN, RU, IR
+  nations.py              notional equipment catalogs and brigade templates for US, CN, RU, IR;
+                          the US has three brigade types (armored, Stryker, mobile)
   brigade.py              aggregate brigade engine: coarse ground, company entities, plans, fires, C2
   c2.py                   command-and-control profiles, decision graphs, latency, lineages (Artesh / IRGC)
 scripts/
@@ -1268,11 +1269,54 @@ one is tank-heavy and thin on enablers):
 | SHORAD factor | 0.25 | 0.70 | 0.70 | 0.40 |
 | tank θ0 (mrad) / protection / sensor | 0.22 / 4 / 1.00 | 0.32 / 3 / 0.75 | 0.28 / 3 / 0.85 | 0.45 / 3 / 0.55 |
 | quality / readiness / C2 delay (min) | 1.00 / 0.95 / 4 | 0.85 / 0.85 / 8 | 0.90 / 0.90 / 6 | 0.70 / 0.75 / 12 |
-| platforms (maneuver) / companies | 325 (204) / 24 | 310 (186) / 35 | 319 (201) / 30 | 176 (94) / 23 |
+| platforms (maneuver) / companies | 331 (204) / 25 | 315 (186) / 36 | 324 (201) / 31 | 180 (94) / 24 |
 
 Templates are lists of battalion compositions (`battalions=[dict(tank=1, ifv=3)] * 3 +
 [dict(tank=3, ifv=0)]`), so any structure can be expressed. HIMARS is a division asset and is
 left out of the US brigade; add `rocket_batteries=1` to attach one.
+
+The last row counts the brigade command post, a soft high-value company added with the C2
+layer (19.9); earlier versions of this table left it out and were one company and four to six
+platforms low.
+
+**U.S. brigade types.** The U.S. catalog has three brigades: the armored one above, a Stryker
+brigade and a mobile brigade. The last two are variants of the same nation, reached through
+`BRIGADE_TYPES["US"]` or `nation_for("US", "stryker")`. They keep the `US` code, so quality, C2
+delay, lineage and decision profile are the armored brigade's, and `NATIONS` still has four
+entries. Only equipment and structure differ. `nation_for("US")` and
+`nation_for("US", "armored")` return the same object as `NATIONS["US"]`, so nothing that ignores
+brigade types changes.
+
+| Element | US armored (default) | US Stryker | US mobile |
+|---|---|---|---|
+| maneuver battalions | 3 CABs × (2 tank + 2 mech cos) | 3 infantry bns × 3 rifle cos in Stryker carriers | 3 infantry bns × 3 rifle cos in squad vehicles |
+| company vehicle (`ifv` class) | M2 Bradley: protection 2, autocannon + TOW, 14 per co | Stryker ICV: protection 1, 30 mm, no ATGM, 14 per co | Infantry Squad Vehicle: protection 1, machine gun, 11 per co |
+| AT teams | 6 per bn | 9 per bn + a 9-team weapons troop | 12 per bn (rifle companies + multi-purpose company) |
+| cavalry / reconnaissance | squadron: 3 troops (scouts + 4 Bradleys) | squadron: 3 troops (scouts + 4 Strykers) | 2 troops of scouts, no vehicles (brigade reconnaissance company + battalion scouts) |
+| fires | 3 × 6 M109A7 | 3 × 6 towed M777 (2 rounds/min, unprotected) | 3 × 6 towed 105/155 mm (17.5 km, lethality 0.022 vs 0.030) |
+| engineer | 2 cos × 14 breachers | 2 cos × 12 squad vehicles | 1 co × 8 |
+| support | 3 cos × 20 trucks | 3 × 20 | 3 × 16 |
+| detection multiplier (`recon_uas`) | 1.6 | 1.6 | 2.0 |
+| platforms (maneuver) / companies | 331 (204) / 25 | 315 (192) / 23 | 244 (153) / 20 |
+
+The structures follow open descriptions: three infantry battalions of three rifle companies in
+both; a cavalry squadron with a weapons troop and a towed 155 mm battalion in the Stryker
+brigade; in the mobile brigade a multi-purpose company in each battalion, a brigade
+reconnaissance company in place of the cavalry squadron, and fires, engineer and support
+elements attached from the division. The attribute values are synthetic, as everywhere in this
+file. Four simplifications matter:
+
+- Every Stryker carrier is modelled with the 30 mm gun, and the weapons troop is nine more AT
+  teams, not TOW vehicles.
+- The squad vehicle fills the `ifv` class and stays with its company in the fight. In practice
+  it would be left behind the line, so the mobile brigade's vehicle losses are overstated and
+  its maneuver loss fraction is not comparable with the armored brigade's.
+- The squad vehicle sits at protection tier 1, the lowest vehicle tier. That understates how
+  easily small arms stop an unarmored truck. Tier 0 is not an option: it is the dismount column
+  of `CLASS_PK`, where tank guns and ATGMs have their lowest P(kill), so it would make the truck
+  harder to kill than an armored carrier.
+- Loitering munitions, mortars and counter-drone systems are not modelled. More AT teams and
+  the higher detection multiplier stand in for them.
 
 P(kill | hit) is **derived**, not typed in: `CLASS_PK[warhead, protection] × quality`, taking the
 better of the main and secondary weapon against each target. `entity_params(blue, red)` maps any
@@ -1376,6 +1420,47 @@ to 100 takes roughly 60 minutes of CPU for the six pairings.
 | CN x1 -> IR x1 | 20 | 0.500 [0.299, 0.701] | 0.170 [0.142, 0.198] | 0.304 [0.265, 0.343] | 106 [79, 133] | 0.00 |
 | IR x2 -> CN x1 | 20 | 0.000 [0.000, 0.161] | 0.303 [0.276, 0.331] | 0.100 [0.086, 0.114] | 408 [363, 454] | 0.40 |
 
+**U.S. brigade types against the same Russian brigade.** Pairings 6-13 of the same script
+(`python scripts/brigade_table.py --reps 20 --only 6 7 8 9 10 11 12 13`), same ground, seeds and
+schemes, generated at commit `cbe5d4c` and merged into `runs/brigade_table.json`. Each row of
+that file now carries the `code_version` it was generated at; the six rows above are unchanged
+and still say `a475843`. The armored rows to compare with are the first four rows of the table
+above.
+
+| Pairing (two-up vs forward) | n | P(objective seized) [95% Wilson] | attacker maneuver losses [95%] | defender maneuver losses [95%] | minutes [95%] | censored |
+|---|---|---|---|---|---|---|
+| US stryker x1 -> RU x1 | 20 | 0.000 [0.000, 0.161] | 0.317 [0.284, 0.349] | 0.091 [0.070, 0.113] | 168 [140, 197] | 0.00 |
+| US stryker x2 -> RU x1 | 20 | 0.250 [0.112, 0.469] | 0.283 [0.263, 0.304] | 0.253 [0.232, 0.273] | 282 [253, 311] | 0.00 |
+| RU x1 -> US stryker x1 | 20 | 0.450 [0.258, 0.658] | 0.239 [0.216, 0.261] | 0.284 [0.243, 0.324] | 249 [204, 295] | 0.05 |
+| RU x2 -> US stryker x1 | 20 | 1.000 [0.839, 1.000] | 0.108 [0.091, 0.126] | 0.367 [0.331, 0.403] | 210 [171, 249] | 0.00 |
+| US mobile x1 -> RU x1 | 20 | 0.000 [0.000, 0.161] | 0.295 [0.267, 0.324] | 0.083 [0.067, 0.100] | 108 [91, 124] | 0.00 |
+| US mobile x2 -> RU x1 | 20 | 0.350 [0.181, 0.567] | 0.290 [0.254, 0.326] | 0.249 [0.218, 0.281] | 194 [166, 223] | 0.00 |
+| RU x1 -> US mobile x1 | 20 | 0.600 [0.387, 0.781] | 0.226 [0.204, 0.247] | 0.323 [0.286, 0.359] | 279 [241, 318] | 0.00 |
+| RU x2 -> US mobile x1 | 20 | 1.000 [0.839, 1.000] | 0.085 [0.071, 0.099] | 0.331 [0.301, 0.361] | 158 [127, 188] | 0.00 |
+
+- *Defending at even odds, the armored brigade holds and the lighter two do not reliably.* The
+  Russian brigade seizes the objective in 0 of 20 against the armored brigade
+  (0.000 [0.000, 0.161]), in 9 of 20 against the Stryker brigade (0.450 [0.258, 0.658]) and in
+  12 of 20 against the mobile brigade (0.600 [0.387, 0.781]). Both gaps from the armored brigade
+  are outside their intervals.
+- *Attacking at 2:1, armored is ahead of Stryker; armored against mobile is not resolved.*
+  0.700 [0.481, 0.855] for armored against 0.250 [0.112, 0.469] for Stryker, intervals that just
+  fail to overlap, and 0.350 [0.181, 0.567] for mobile, which overlaps the armored interval.
+- *The Stryker and mobile brigades cannot be told apart at n = 20* in either role. Giving the
+  squad vehicle the Stryker's presented area, signature and target value does not separate them
+  either: 0.400 [0.219, 0.613] at 2:1 in the attack and 0.500 [0.299, 0.701] seized in the
+  defence (20 replications, **not committed**; `dataclasses.replace` on
+  `US_MOBILE.equipment["ifv"]`). An earlier draft gave the squad vehicle a target value of 0.3,
+  below a supply truck's, and the mobile brigade then looked better than the Stryker brigade at
+  n = 12; the value was raised to 0.5, the rifle platoon's, for that reason.
+- *Maneuver loss fractions are not comparable across brigade types.* The denominator is every
+  platform in the maneuver classes, and for the mobile brigade most of those are unarmored
+  squad vehicles (19.2).
+
+These rows say what the notional templates do in this engine. They are not statements about
+real Stryker or mobile brigades, and nothing in the calibration ladder has touched the new
+equipment entries.
+
 **What the intervals support.**
 
 - *Force ratio, holding both nations fixed.* Doubling the attacker moves P(seized) from
@@ -1412,6 +1497,10 @@ minimax mixes. An expander shows the notional catalogs in play.
 
 ### 19.6 Limits specific to the brigade level
 
+- The U.S. Stryker and mobile brigades (19.2) are structure-only variants. The ten-class schema
+  has no mortar, loitering-munition or counter-drone class, the squad vehicle is carried into the
+  fight, and artillery lethality against a class is fixed by class (`IND_VULN`), so an unarmored
+  squad vehicle is as hard to hit with artillery as a Bradley.
 - Defender battalions are static except the mobile reserve; no withdrawal to depth positions,
   no counter-mobility beyond the initial belts, no EW, no fixed-wing air, no air-defence
   attrition (SHORAD is a factor, not a unit).
