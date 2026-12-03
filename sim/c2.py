@@ -46,6 +46,7 @@ PROFILES = {
     "CN": C2Profile("phase-locked systems C2", tau=9.0, p_init=0.40, latitude=0.40, net=0.85, sync=0.85),
     "IR": C2Profile("Artesh", tau=20.0, p_init=0.30, latitude=0.30, net=0.55, sync=0.55),
     "IRGC": C2Profile("IRGC", tau=5.0, p_init=0.85, latitude=0.90, net=0.50, sync=0.35),
+    "KP": C2Profile("centralized control", tau=22.0, p_init=0.15, latitude=0.15, net=0.50, sync=0.60),
 }
 C2_RANGES = dict(tau=(2.0, 30.0), p_init=(0.1, 0.95), latitude=(0.1, 1.0), net=(0.4, 1.0), sync=(0.3, 1.0))
 
@@ -68,6 +69,8 @@ GRAPHS = {
                fires_shift=False),
     "IRGC": dict(reserve="reinforce_success", objective="exploit", obstacle="bypass", ammo_pause=0.05,
                  fires_shift=False),
+    "KP": dict(reserve="planned_axis",        # the reserve goes where the plan said, whatever has happened
+               objective="consolidate", obstacle="breach", ammo_pause=0.05, fires_shift=False),
 }
 
 
