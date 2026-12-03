@@ -97,7 +97,7 @@ offline work. Line of sight is sampled over the elevation grid with terrain-clas
 contributions. Every random number is drawn from a **named substream**, so two COAs can be run on
 identical draws for every mechanic they share.
 
-The **aggregate brigade engine** (`sim/brigade.py`) fights brigades of four notional nations on a
+The **aggregate brigade engine** (`sim/brigade.py`) fights brigades of five notional nations (U.S., Russia, China, Iran, North Korea) on a
 30 km box. The U.S. has three brigade types (armored, Stryker, mobile; `--att-type` / `--def-type`,
 [technical reference §19.2](docs/technical-reference.md#192-nation-catalogs-and-brigade-structure-simnationspy)). It is derived as a **mean-field (Poisson-thinned) limit of the same kill chain**
 (see [Appendix A.19](docs/appendix-a-methodology.md)), then bias-corrected against the entity
@@ -170,14 +170,15 @@ Reproduce: `python scripts/adaptive_compare.py` (about 10 minutes).
 | Any parameter value, nation catalog, C2 profile, or resulting P(win) | — | **not validated — notional** |
 | Any statement about a real weapon system, unit, or army | — | **out of scope — do not quote** |
 
-`pytest -q` → **100 passed in 3 min 33 s** (2026-12-02, Linux, Python 3.13; numpy, scipy and
+`pytest -q` → **101 passed in 4 min 50 s** (2026-12-03, Linux, Python 3.13; numpy, scipy and
 scikit-learn at the `requirements-lock.txt` versions, pandas 3.0.5 and streamlit 1.68.0 in place
 of the locked 2.3.3 and 1.64.0; includes the cutoff-rule, pool, stop-on-empty, same-ground and
 line-of-sight sampling tests, the minimum-count screen test, the synthetic-source tests, the
-parallel-scoring, resume and rung-5 tests, the adaptive-plan tests, and the U.S. brigade-type
-tests; two-core cloud Linux machine). The last run on the full lock file was 97 passed in
-4 min 18 s on 2026-12-01, before the three brigade-type tests were added. Not yet rerun on
-Windows.
+parallel-scoring, resume and rung-5 tests, the adaptive-plan tests, the U.S. brigade-type
+tests and the North Korea test; two-core cloud Linux machine with another job running, so the
+time is not comparable with earlier runs). The last run on the full lock file was 97 passed in
+4 min 18 s on 2026-12-01, before the three brigade-type tests and the North Korea test were
+added. Not yet rerun on Windows.
 
 **Synthetic rung-1 reference data.** Until real rung-1 data exists, `sim/sources/` builds a
 synthetic stand-in for each of the three kinds it could come from (published hit and kill curves,

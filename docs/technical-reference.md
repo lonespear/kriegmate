@@ -1243,7 +1243,7 @@ overlap. That is what `sim/brigade.py` and `scripts/aggregation_check.py` do.
 
 ### 19.2 Nation catalogs and brigade structure (`sim/nations.py`)
 
-Four nations, each filling the same ten classes: `tank`, `ifv`, `inf` (dismount platoon),
+Five nations, each filling the same ten classes: `tank`, `ifv`, `inf` (dismount platoon),
 `atgm` (AT team), `recon`, `howitzer` (tube battery), `rocket` (MLRS battery), `engineer`
 (breach/obstacle vehicles), `support` (sustainment trucks), `attack_helo`. Every class has the
 entity engine's attribute schema (area, θ0, θs, θt, sensor, signature, fire rate, suppression
@@ -1255,21 +1255,22 @@ Nation-level: `quality` (multiplies P_K and fire rate), `c2_delay_min` (fire-mis
 
 Every brigade has the same functional elements, filled from the nation's template with its own
 weights (a Russian brigade is fires-heavy, a Chinese one has four maneuver battalions, an Iranian
-one is tank-heavy and thin on enablers):
+one is tank-heavy and thin on enablers, a North Korean one is infantry in light carriers with the
+most artillery per maneuver battalion and the oldest equipment):
 
-| Element | US (ABCT-like) | Russia (MR brigade / BTGs) | China (heavy CA brigade) | Iran (armoured brigade) |
-|---|---|---|---|---|
-| maneuver battalions | 3 CABs × (2 tank + 2 mech cos) | 3 MR bns × (1 tank + 3 MR cos) as BTGs + 1 tank bn (3 cos) | 4 CA bns × (2 tank + 2 mech cos) | 2 tank bns (3 cos) + 1 mech bn (3 cos) |
-| anti-tank battalion | — | 3 Kornet companies | — | 1 Toophan company |
-| cavalry / reconnaissance | squadron: 3 troops (scouts + 4 Bradleys) | recon bn: 2 troops (+ UAV) | recon bn: 3 troops | 2 troops |
-| fires | 3 × 6 M109A7 | 6 tube + 3 rocket batteries (two howitzer bns + a rocket bn) | 3 tube + 2 rocket batteries | 3 tube + 2 rocket batteries |
-| engineer battalion | 2 cos × 14 breachers | 2 × 10 IMR/UR-77 | 2 × 12 | 2 × 10 |
-| support battalion | 3 cos × 20 trucks | 3 × 20 | 3 × 20 | 3 × 16 |
-| attack aviation enabler | 2 × AH-64E, 16 missiles/sortie | 2 × Ka-52, 12 | 2 × Z-10, 12 | 2 × AH-1J, 8 |
-| SHORAD factor | 0.25 | 0.70 | 0.70 | 0.40 |
-| tank θ0 (mrad) / protection / sensor | 0.22 / 4 / 1.00 | 0.32 / 3 / 0.75 | 0.28 / 3 / 0.85 | 0.45 / 3 / 0.55 |
-| quality / readiness / C2 delay (min) | 1.00 / 0.95 / 4 | 0.85 / 0.85 / 8 | 0.90 / 0.90 / 6 | 0.70 / 0.75 / 12 |
-| platforms (maneuver) / companies | 331 (204) / 25 | 315 (186) / 36 | 324 (201) / 31 | 180 (94) / 24 |
+| Element | US (ABCT-like) | Russia (MR brigade / BTGs) | China (heavy CA brigade) | Iran (armoured brigade) | North Korea (mechanized brigade) |
+|---|---|---|---|---|---|
+| maneuver battalions | 3 CABs × (2 tank + 2 mech cos) | 3 MR bns × (1 tank + 3 MR cos) as BTGs + 1 tank bn (3 cos) | 4 CA bns × (2 tank + 2 mech cos) | 2 tank bns (3 cos) + 1 mech bn (3 cos) | 4 mech bns × 3 cos in light carriers + 1 tank bn (3 cos) |
+| anti-tank battalion | — | 3 Kornet companies | — | 1 Toophan company | 2 Bulsae-2 companies |
+| cavalry / reconnaissance | squadron: 3 troops (scouts + 4 Bradleys) | recon bn: 2 troops (+ UAV) | recon bn: 3 troops | 2 troops | 1 company, no vehicles |
+| fires | 3 × 6 M109A7 | 6 tube + 3 rocket batteries (two howitzer bns + a rocket bn) | 3 tube + 2 rocket batteries | 3 tube + 2 rocket batteries | 6 tube + 3 rocket batteries |
+| engineer battalion | 2 cos × 14 breachers | 2 × 10 IMR/UR-77 | 2 × 12 | 2 × 10 | 1 × 8 |
+| support battalion | 3 cos × 20 trucks | 3 × 20 | 3 × 20 | 3 × 16 | 2 × 14 |
+| attack aviation enabler | 2 × AH-64E, 16 missiles/sortie | 2 × Ka-52, 12 | 2 × Z-10, 12 | 2 × AH-1J, 8 | none |
+| SHORAD factor | 0.25 | 0.70 | 0.70 | 0.40 | 0.45 |
+| tank θ0 (mrad) / protection / sensor | 0.22 / 4 / 1.00 | 0.32 / 3 / 0.75 | 0.28 / 3 / 0.85 | 0.45 / 3 / 0.55 | 0.55 / 3 / 0.45 |
+| quality / readiness / C2 delay (min) | 1.00 / 0.95 / 4 | 0.85 / 0.85 / 8 | 0.90 / 0.90 / 6 | 0.70 / 0.75 / 12 | 0.60 / 0.80 / 15 |
+| platforms (maneuver) / companies | 331 (204) / 25 | 315 (186) / 36 | 324 (201) / 31 | 180 (94) / 24 | 251 (168) / 31 |
 
 Templates are lists of battalion compositions (`battalions=[dict(tank=1, ifv=3)] * 3 +
 [dict(tank=3, ifv=0)]`), so any structure can be expressed. HIMARS is a division asset and is
@@ -1279,11 +1280,20 @@ The last row counts the brigade command post, a soft high-value company added wi
 layer (19.9); earlier versions of this table left it out and were one company and four to six
 platforms low.
 
+**North Korea (added 2026-12-03).** A fifth nation, code `KP`, built the same way as the other
+four and just as notional. The template is a mechanized brigade as open sources describe the
+type: infantry carried in light tracked carriers that are not fighting vehicles (protection 1,
+no anti-tank missile on the carrier), one tank battalion of 1960s-pattern tanks, and more tube
+and rocket artillery per maneuver battalion than any other catalog entry. It has the lowest
+quality (0.60), the worst optics, the fewest drones (`recon_uas` 0.9), no attack aviation, and
+the slowest fire missions (15 min). Nothing here was fitted to data, and none of it is a
+statement about the Korean People's Army.
+
 **U.S. brigade types.** The U.S. catalog has three brigades: the armored one above, a Stryker
 brigade and a mobile brigade. The last two are variants of the same nation, reached through
 `BRIGADE_TYPES["US"]` or `nation_for("US", "stryker")`. They keep the `US` code, so quality, C2
-delay, lineage and decision profile are the armored brigade's, and `NATIONS` still has four
-entries. Only equipment and structure differ. `nation_for("US")` and
+delay, lineage and decision profile are the armored brigade's, and `NATIONS` has one entry per
+nation (five). Only equipment and structure differ. `nation_for("US")` and
 `nation_for("US", "armored")` return the same object as `NATIONS["US"]`, so nothing that ignores
 brigade types changes.
 
@@ -1461,6 +1471,35 @@ These rows say what the notional templates do in this engine. They are not state
 real Stryker or mobile brigades, and nothing in the calibration ladder has touched the new
 equipment entries.
 
+**North Korea against the U.S. armored brigade.** Pairings 14-17
+(`python scripts/brigade_table.py --reps 20 --only 14 15 16 17`), same ground, seeds and schemes,
+generated at commit `0668122` and merged into `runs/brigade_table.json`.
+
+| Pairing (two-up vs forward) | n | P(objective seized) [95% Wilson] | attacker maneuver losses [95%] | defender maneuver losses [95%] | minutes [95%] | censored |
+|---|---|---|---|---|---|---|
+| US x1 -> KP x1 | 20 | 1.000 [0.839, 1.000] | 0.035 [0.028, 0.041] | 0.397 [0.374, 0.420] | 65 [60, 71] | 0.00 |
+| US x2 -> KP x1 | 20 | 1.000 [0.839, 1.000] | 0.015 [0.012, 0.018] | 0.407 [0.383, 0.431] | 56 [51, 61] | 0.00 |
+| KP x1 -> US x1 | 20 | 0.000 [0.000, 0.161] | 0.285 [0.268, 0.303] | 0.027 [0.020, 0.033] | 306 [271, 341] | 0.05 |
+| KP x2 -> US x1 | 20 | 0.000 [0.000, 0.161] | 0.192 [0.181, 0.202] | 0.067 [0.061, 0.074] | 458 [437, 479] | 0.80 |
+
+- *The armored brigade beats this template at even odds in both roles.* It seizes the objective
+  in 20 of 20 attacking one-on-one, in about an hour, losing 3.5% of its maneuver platforms
+  against 40% of the defender's. This is the only pairing in the table where an attacker wins at
+  1:1; against the Russian brigade the same attack succeeds in 0 of 20.
+- *The North Korean attack does not succeed at 1:1 or 2:1, and at 2:1 it mostly does not finish.*
+  0 of 20 seized in both rows. At 2:1, 80% of fights are still going at the eight-hour limit, so
+  the 0.000 is "no decision inside eight hours" far more often than "attack defeated", and the
+  loss fractions in that row are losses up to the cut-off, not final losses.
+- *The stall was not removed by changing one parameter.* Substituting the U.S. C2 profile,
+  raising quality, attacking with three brigades, and putting an anti-tank missile on the carrier
+  each left the attack undecided at the limit. Those were small exploratory runs that were **not
+  committed**, so no numbers are quoted from them; rerun before relying on this. The likely cause
+  is structural: the carriers cannot kill armor, the tank battalion is one of
+  five, and the engine has no way for massed artillery to break a defender on its own (19.6).
+  Treat the attacking rows as a limit of the model, not as a finding.
+
+Nothing in the calibration ladder has touched the North Korean catalog.
+
 **What the intervals support.**
 
 - *Force ratio, holding both nations fixed.* Doubling the attacker moves P(seized) from
@@ -1501,6 +1540,11 @@ minimax mixes. An expander shows the notional catalogs in play.
   has no mortar, loitering-munition or counter-drone class, the squad vehicle is carried into the
   fight, and artillery lethality against a class is fixed by class (`IND_VULN`), so an unarmored
   squad vehicle is as hard to hit with artillery as a Bradley.
+- The North Korean brigade (19.2) attacks without result in this engine (19.4). The things an
+  attack of that kind would rely on are not modeled: long-range artillery and rockets held above
+  brigade level, special-operations forces in the rear, chemical fires, infiltration on foot, and
+  the restrictive ground of the peninsula (the table uses the same rolling synthetic ground for
+  every pairing). The defending rows are less affected.
 - Defender battalions are static except the mobile reserve; no withdrawal to depth positions,
   no counter-mobility beyond the initial belts, no EW, no fixed-wing air, no air-defence
   attrition (SHORAD is a factor, not a unit).
@@ -1592,6 +1636,7 @@ tested, not facts.
 | China phase-locked systems C2 | 9 | 0.40 | 0.40 | 0.85 | 0.85 |
 | Iran, Artesh | 20 | 0.30 | 0.30 | 0.55 | 0.55 |
 | Iran, IRGC | 5 | 0.85 | 0.90 | 0.50 | 0.35 |
+| North Korea centralized control | 22 | 0.15 | 0.15 | 0.50 | 0.60 |
 
 Meanings: a trigger is **observed** by the brigade with probability `net` per minute (halved if
 the HQ company is destroyed); the order arrives after a lognormal **latency** with mean τ
@@ -1603,7 +1648,10 @@ sector scales with 1 − sync). Iran fields two lineages: the last maneuver batt
 the rest Artesh, and coordination across the two multiplies sync by 0.5. `c2="ideal"` sets
 τ = 0, p_init = latitude = net = sync = 1 and reproduces the static templates.
 
-**Decision graphs** (`GRAPHS`): each nation's plan answers the same triggers differently.
+**Decision graphs** (`GRAPHS`): each nation's plan answers the same triggers differently. North
+Korea is not in the table below to keep it readable: its reserve goes in on the pre-planned axis
+(as China's does), it consolidates on the objective, breaches rather than bypasses, pauses for
+fires only at 5% of stock, and does not shift priority of fires. It has one lineage.
 
 | Trigger | US | Russia | China | Artesh / IRGC |
 |---|---|---|---|---|

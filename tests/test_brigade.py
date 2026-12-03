@@ -184,6 +184,7 @@ def test_us_brigade_types_fight_in_both_roles():
 
 
 def test_north_korea_is_a_full_nation():
+    from sim.brigade import ROLE_HQ
     from sim.c2 import GRAPHS, PROFILES
     kp = NATIONS["KP"]
     assert kp.code == "KP" and set(kp.equipment) == set(CLASSES)
