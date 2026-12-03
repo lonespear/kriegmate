@@ -1,4 +1,4 @@
-"""Notional equipment catalogs and brigade templates for four nations.
+"""Notional equipment catalogs and brigade templates for five nations.
 
 EVERYTHING HERE IS SYNTHETIC. The numbers are proof-of-concept placeholders chosen to be
 internally consistent and to reflect open-source qualitative characterizations (modern thermal
@@ -345,7 +345,50 @@ IR = Nation(
           "dismounted AT allocation.",
 )
 
-NATIONS = {n.code: n for n in (US, RU, CN, IR)}
+# ------------------------------------------------------------------ North Korea (mechanized brigade-like)
+KP = Nation(
+    "North Korea", "KP", quality=0.60, c2_delay_min=15.0, recon_uas=0.9, shorad=0.45,
+    equipment=dict(
+        **_enablers("Engineer vehicles, older (notional)", 8, "Support truck platoon (notional)", 14,
+                    "Mi-24 class pair (notional)", 7e-4, 0.35, 4000, 6),
+        tank=_e(name="Chonma-ho / T-62 class (notional)", cls="tank", area=5.5, theta0=5.5e-4, theta_s=9e-4,
+                theta_t=1.3e-3, sensor=0.45, signature=1.0, fire_rate=0.4, p_supp=0.4, supp_vuln=0.15, value=1.0,
+                speed=60, protection=3, warhead=4, rmax=1800, per_company=10),
+        ifv=_e(name="VTT-323 class APC (notional)", cls="ifv", area=5.5, theta0=1.2e-3, theta_s=1.8e-3, theta_t=1.2e-3,
+               sensor=0.45, signature=1.0, fire_rate=0.5, p_supp=0.35, supp_vuln=0.3, value=0.6, speed=60,
+               protection=1, warhead=0, rmax=900, per_company=10),
+        inf=_e(name="Mechanized platoon (notional)", cls="inf", area=1.0, theta0=2.8e-3, theta_s=5e-3, theta_t=1e-3,
+               sensor=0.55, signature=0.55, fire_rate=0.7, p_supp=0.3, supp_vuln=1.0, value=0.5, speed=17,
+               protection=0, warhead=0, rmax=450, secondary_warhead=2, secondary_rmax=300, per_company=3),
+        atgm=_e(name="Bulsae-2 class team (notional)", cls="atgm", area=1.0, theta0=5.5e-4, theta_s=4e-3, theta_t=4e-4,
+                sensor=0.5, signature=0.35, fire_rate=0.22, p_supp=0.1, supp_vuln=1.0, value=1.0, speed=15,
+                protection=0, warhead=3, rmax=2500, ammo=4, per_company=8),
+        recon=_e(name="Recon section (notional)", cls="recon", area=1.0, theta0=2e-3, theta_s=4e-3, theta_t=1e-3,
+                 sensor=1.1, signature=0.3, fire_rate=0.5, p_supp=0.1, supp_vuln=1.0, value=0.4, speed=15,
+                 protection=0, warhead=0, rmax=400, per_company=6),
+        howitzer=_e(name="122 / 152 mm battery, mixed towed and SP (notional)", cls="howitzer", area=7.0, theta0=1e-3,
+                    theta_s=1e-3, theta_t=1e-3, sensor=0.3, signature=1.1, fire_rate=0.0, p_supp=0.0, supp_vuln=0.7,
+                    value=0.9, speed=45, protection=0, warhead=0, rmax=17000, per_company=6, ind_lethality=0.018,
+                    rounds_per_min=2.5),
+        rocket=_e(name="122 mm rocket battery (notional)", cls="rocket", area=8.0, theta0=1e-3, theta_s=1e-3,
+                  theta_t=1e-3, sensor=0.3, signature=1.3, fire_rate=0.0, p_supp=0.0, supp_vuln=0.6, value=0.9,
+                  speed=50, protection=1, warhead=0, rmax=20000, per_company=6, ind_lethality=0.040,
+                  rounds_per_min=4.0),
+    ),
+    brigade=dict(
+        battalions=[dict(tank=0, ifv=3)] * 4 + [dict(tank=3, ifv=0)],   # four mechanized battalions + a tank battalion
+        inf_platoons_per_ifv_co=3, atgm_teams_per_bn=4,
+        recon_cos=1, cav_ifv_per_troop=0,
+        howitzer_batteries=6, rocket_batteries=3,                # artillery is the arm it is strongest in
+        at_cos=2, engineer_cos=1, support_cos=2, aviation_teams=0, readiness=0.80),
+    notes="Mechanized brigade: four mechanized infantry battalions in light carriers and a tank battalion, a "
+          "reconnaissance company, two tube artillery battalions and a rocket battalion, an anti-tank battalion, "
+          "an engineer company and a thin support battalion. No attack aviation. Numerous but obsolescent: the "
+          "oldest fleet and optics in the catalog, the lowest crew quality, the fewest drones, the slowest and "
+          "most centralized C2, and the most tube and rocket artillery per maneuver battalion.",
+)
+
+NATIONS = {n.code: n for n in (US, RU, CN, IR, KP)}
 NATION_NAMES = {n.code: n.name for n in NATIONS.values()}
 
 # Brigade types per nation. The first entry of each is the nation's entry in NATIONS, so a caller

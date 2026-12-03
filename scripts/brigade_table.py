@@ -5,7 +5,8 @@ rate with its Wilson or t interval plus the replication count, so nothing in the
 quoted without uncertainty.
 
 Pairings 0-5 are the original table and use each nation's default brigade. Pairings 6 on put a
-U.S. Stryker or mobile brigade (sim/nations.py, BRIGADE_TYPES) against the same Russian brigade.
+U.S. Stryker or mobile brigade (sim/nations.py, BRIGADE_TYPES) against the same Russian brigade;
+pairings 14-17 put the U.S. armored brigade against the North Korean brigade.
 Each row records the code version it was generated at, so rows added later with --only keep the
 provenance of the rows already in the file.
 
@@ -33,6 +34,8 @@ PAIRINGS = [
     ("RU", 1, "US", 1, None, "stryker"), ("RU", 2, "US", 1, None, "stryker"),
     ("US", 1, "RU", 1, "mobile", None), ("US", 2, "RU", 1, "mobile", None),
     ("RU", 1, "US", 1, None, "mobile"), ("RU", 2, "US", 1, None, "mobile"),
+    ("US", 1, "KP", 1, None, None), ("US", 2, "KP", 1, None, None),
+    ("KP", 1, "US", 1, None, None), ("KP", 2, "US", 1, None, None),
 ]
 
 

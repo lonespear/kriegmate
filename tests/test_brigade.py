@@ -143,7 +143,7 @@ def test_c2_profile_override_changes_behaviour():
 
 
 def test_us_brigade_types_are_variants_not_nations():
-    assert set(NATIONS) == {"US", "RU", "CN", "IR"}                      # brigade types add no nation
+    assert set(NATIONS) == {"US", "RU", "CN", "IR", "KP"}                # brigade types add no nation
     assert brigade_types("US") == ["armored", "stryker", "mobile"] and brigade_types("RU") == []
     assert nation_for("US") is NATIONS["US"] and nation_for("US", "armored") is NATIONS["US"]
     assert nation_for("RU") is NATIONS["RU"]
@@ -181,4 +181,28 @@ def test_us_brigade_types_fight_in_both_roles():
             assert np.isfinite(r.minutes).all() and (r.att_losses <= r.att_n0 + 1e-9).all()
             assert (r.def_losses <= r.def_n0 + 1e-9).all() and 0 <= r.win.mean() <= 1
         assert att.att_losses.sum() > 0 and dfn.def_losses.sum() > 0
+
+
+def test_north_korea_is_a_full_nation():
+    from sim.brigade import ROLE_HQ
+    from sim.c2 import GRAPHS, PROFILES
+    kp = NATIONS["KP"]
+    assert kp.code == "KP" and set(kp.equipment) == set(CLASSES)
+    assert "KP" in PROFILES and "KP" in GRAPHS and brigade_types("KP") == []
+    assert kp.quality == min(n.quality for n in NATIONS.values())        # lowest crew quality in the catalog
+    assert PROFILES["KP"].tau == max(PROFILES[c].tau for c in NATIONS)   # and the slowest decisions
+    f = build_force(kp, 0)
+    helo, how, rkt = (CLASSES.index(c) for c in ("attack_helo", "howitzer", "rocket"))
+    assert set(f.lineage) == {"KP"} and (f.role == ROLE_HQ).sum() == 1
+    assert f.n0[:, helo].sum() == 0                                      # no attack aviation
+    us = build_force(NATIONS["US"], 0)
+    assert f.n0[:, how].sum() + f.n0[:, rkt].sum() > us.n0[:, how].sum() + us.n0[:, rkt].sum()
+    P = entity_params(NATIONS["US"], kp)                                 # the entity engine can take it too
+    assert P["PK"].shape == (6, 6) and np.isfinite(P["PK"]).all()
+    t = synthetic_brigade_terrain(seed=2, half=12000, cell=400)
+    att = BrigadeSim(t, kp, NATIONS["US"], "two_up", "forward", att_bdes=2).run(3, seed=1, n_log=0)
+    dfn = BrigadeSim(t, NATIONS["US"], kp, "two_up", "forward").run(3, seed=1, n_log=0)
+    for r in (att, dfn):
+        assert np.isfinite(r.minutes).all() and (r.att_losses <= r.att_n0 + 1e-9).all()
+        assert (r.def_losses <= r.def_n0 + 1e-9).all() and r.att_losses.sum() > 0 and r.def_losses.sum() > 0
 
