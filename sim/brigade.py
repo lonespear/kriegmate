@@ -242,6 +242,7 @@ class Force:
     n0: np.ndarray = None          # (N, NC) initial platform counts
     P: dict = None                 # per-class attribute arrays
     lineage: list = None           # C2 lineage code per company ("US", "RU", "CN", "IR", "IRGC")
+    proficiency: float = 1.0       # 0..1 share of full crew and staff proficiency; see BrigadeSim
 
     @property
     def N(self):
@@ -391,16 +392,31 @@ class BrigadeSim:
     def __init__(self, terrain: BrigadeTerrain, attacker: Nation, defender: Nation, att_coa="two_up",
                  def_coa="forward", max_minutes=480.0, objective=(6500.0, 0.0), att_bdes=1, def_bdes=1,
                  att_strength=1.0, def_strength=1.0, forces=None, plans=None, objective_companies=3,
-                 objective_radius=1500.0, kill_scale=None, kill_draw="poisson", c2="doctrine", c2_profiles=None):
+                 objective_radius=1500.0, kill_scale=None, kill_draw="poisson", c2="doctrine", c2_profiles=None,
+                 att_proficiency=1.0, def_proficiency=1.0):
         """forces / plans override the templates: forces = (Force, Force), plans = {0: dict(pos, wps),
         1: dict(pos, wps)} with pos (N, 2) and wps a list of waypoint lists. Used by the aggregation
-        check to run the aggregate engine on a company fight."""
+        check to run the aggregate engine on a company fight.
+
+        att_strength / def_strength scale how many platforms a side brings. att_proficiency /
+        def_proficiency (0..1, 1 = no change) say how well its crews and staff use them. Below 1, four
+        things get worse together, each in proportion: crews get off fewer aimed shots a minute, a fire
+        mission takes longer to arrange, the brigade finds and acquires less of what is in front of it,
+        and decisions take longer to reach the companies. Equipment is unchanged. This is a notional
+        stand-in for collective training, for callers that track it (see scripts/proficiency_equivalence.py)."""
+        for name, v in (("att_proficiency", att_proficiency), ("def_proficiency", def_proficiency)):
+            if not (0.0 < float(v) <= 1.0):
+                raise ValueError(f"{name} must be above 0 and at most 1, got {v!r}")
         self.t = terrain
         if forces is None:
             self.A = build_force(attacker, 0, att_bdes, att_strength)
             self.D = build_force(defender, 1, def_bdes, def_strength)
         else:
             self.A, self.D = forces
+        if float(att_proficiency) != 1.0:
+            self.A.proficiency = float(att_proficiency)
+        if float(def_proficiency) != 1.0:
+            self.D.proficiency = float(def_proficiency)
         self.att_coa, self.def_coa = att_coa, def_coa
         self.max_minutes = max_minutes
         self.objective = np.array(objective, float)
@@ -417,6 +433,12 @@ class BrigadeSim:
         if c2_profiles:
             prof.update(c2_profiles)
         self.profiles = {code: (IDEAL if c2 == "ideal" else prof[code]) for code in prof}
+        # a side below full proficiency decides more slowly: its lineages' decision latency is stretched
+        for f in (self.A, self.D):
+            if f.proficiency != 1.0:
+                for code in set(f.lineage or []):
+                    if code in self.profiles:
+                        self.profiles[code] = self.profiles[code].scaled(tau_mult=1.0 / f.proficiency)
         self.graphs = {code: GRAPHS[code] for code in GRAPHS}
         if self.A.lineage is None:
             self.A.lineage = [attacker.code] * self.A.N
@@ -724,6 +746,7 @@ class BrigadeSim:
                 rng_fac = (1000.0 / np.maximum(Dd, 300.0)) ** 2
                 hazard = me.nation.recon_uas * (S[:, None] * V * rng_fac).sum(0) * sig * (1 + 4.0 * recent_fire) * 0.6
                 hazard += 0.004 * me.nation.recon_uas * alive[1 - s] * (1 + 2.0 * moving_prev[1 - s])   # wide-area UAS trickle
+                hazard = hazard * me.proficiency
                 u = rs[stream].random(en.N)
                 seen = (u < 1 - np.exp(-hazard)) & alive[1 - s]
                 last_seen[1 - s] = np.where(seen, m, last_seen[1 - s])
@@ -749,12 +772,13 @@ class BrigadeSim:
                 # their sights this minute, from the entity engine's detection hazard (per 15 s, x4)
                 acq_rate = (me.P["sensor"][None, :, None, None] * en.P["signature"][None, None, None, :] * Vv
                             * (1000.0 / np.maximum(Dv, 50.0)) ** 2 * 0.5 * (me.nation.recon_uas + en.nation.recon_uas) / 1.5)
+                acq_rate = acq_rate * me.proficiency
                 p_acq = 1 - np.exp(-4.0 * acq_rate)
                 lethal = ph * PK[None, :, None, :] * inrange * can[:, None, :, None] * p_acq   # P(kill) per shot
                 pref = lethal * nn[1 - s][None, None, :, :] * en.P["value"][None, None, None, :]
                 tot = pref.sum((2, 3), keepdims=True)
                 p_alloc = np.where(tot > 0, pref / np.maximum(tot, 1e-12), 0.0)             # logit with lambda = 1
-                shots = (4.0 * me.P["fire_rate"] * me.nation.quality)[None, :] * nn[s] * (1 - 0.7 * supp[s])[:, None]
+                shots = (4.0 * me.P["fire_rate"] * me.nation.quality * me.proficiency)[None, :] * nn[s] * (1 - 0.7 * supp[s])[:, None]
                 shots = shots * alive[s][:, None] * DIRECT[None, :]                          # (i, a) per minute
                 exp_jb = (shots[:, :, None, None] * p_alloc * lethal).sum((0, 1))          # (j, b) expected kills
                 exp_jb = np.minimum(exp_jb * self.kill_scale[s], nn[1 - s])
@@ -783,13 +807,13 @@ class BrigadeSim:
                         j = mission_tgt[s][i]
                         mission_left[s][i] -= 1
                         if mission_left[s][i] == 0:
-                            cooldown[s][i] = me.nation.c2_delay_min       # displace / re-target / resupply
+                            cooldown[s][i] = me.nation.c2_delay_min / me.proficiency   # displace / re-target / resupply
                     else:
                         if cooldown[s][i] > 0:
                             cooldown[s][i] -= 1
                             continue
                         cand = detected[1 - s] & alive[1 - s] & (Dd[q] <= me.P["rmax"][cls])
-                        if not cand.any() or u[q, 0] > 1.0 / me.nation.c2_delay_min:
+                        if not cand.any() or u[q, 0] > me.proficiency / me.nation.c2_delay_min:
                             continue
                         val = (nn[1 - s] * en.P["value"]).sum(1) * (1 + 2.0 * ((m - fired_at[1 - s]) < 5) * (en.role == ROLE_BATTERY))
                         if fires_sector[s] is not None:                                   # priority of fires
@@ -822,7 +846,7 @@ class BrigadeSim:
                 if len(avn) == 0:
                     continue
                 PKh = np.array([CLASS_PK[3, int(en.nation.equipment[c].protection)] if c != "attack_helo" else 0.0
-                                for c in CLASSES]) * me.nation.quality
+                                for c in CLASSES]) * me.nation.quality * me.proficiency
                 tgt_mask = detected[1 - s] & alive[1 - s] & ((nn[1 - s] * MANEUVER).sum(1) + nn[1 - s][:, SUP] > 0)
                 for i in avn:
                     if on_station[s][i] > 0:
