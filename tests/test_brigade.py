@@ -206,3 +206,34 @@ def test_north_korea_is_a_full_nation():
         assert np.isfinite(r.minutes).all() and (r.att_losses <= r.att_n0 + 1e-9).all()
         assert (r.def_losses <= r.def_n0 + 1e-9).all() and r.att_losses.sum() > 0 and r.def_losses.sum() > 0
 
+
+
+def test_proficiency_is_off_by_default_and_a_less_proficient_brigade_fights_worse():
+    from sim.c2 import PROFILES
+    t = synthetic_brigade_terrain(seed=1)
+    mk = lambda **kw: BrigadeSim(t, NATIONS["RU"], NATIONS["US"], "two_up", "forward", **kw)
+    a = mk().run(8, seed=2, n_log=0)
+    b = mk(att_proficiency=1.0, def_proficiency=1.0).run(8, seed=2, n_log=0)
+    assert np.array_equal(a.win, b.win) and np.array_equal(a.def_losses, b.def_losses)
+    assert np.array_equal(a.att_losses, b.att_losses) and np.array_equal(a.minutes, b.minutes)
+    low = mk(def_proficiency=0.4)
+    assert low.D.proficiency == 0.4 and low.A.proficiency == 1.0
+    assert low.profiles["US"].tau == pytest.approx(PROFILES["US"].tau / 0.4)        # the defender decides more slowly
+    assert low.profiles["RU"].tau == PROFILES["RU"].tau                              # and the attacker as before
+    full, weak = mk().run(16, seed=2, n_log=0), low.run(16, seed=2, n_log=0)
+    assert weak.def_loss_frac().mean() > full.def_loss_frac().mean()
+    assert weak.win.mean() >= full.win.mean()                                        # the attacker does no worse
+    for bad in (dict(def_proficiency=0.0), dict(att_proficiency=1.2), dict(def_proficiency=-0.5)):
+        with pytest.raises(ValueError):
+            mk(**bad)
+
+
+def test_proficiency_equivalence_arithmetic():
+    from scripts.proficiency_equivalence import equivalent_strength, fit_power, monotone_up
+    assert list(monotone_up([0.1, 0.3, 0.2, 0.5])) == pytest.approx([0.1, 0.25, 0.25, 0.5])
+    s, y = [1.0, 0.8, 0.6], [0.9, 0.5, 0.1]
+    assert equivalent_strength(s, y, 0.7) == pytest.approx(0.9)
+    assert equivalent_strength(s, y, 0.95) == 1.0 and equivalent_strength(s, y, 0.0) == 0.6      # clipped to the grid
+    e = [0.8, 0.5]
+    assert fit_power(e, [x ** 0.5 for x in e]) == pytest.approx(0.5)                               # the square law
+    assert fit_power(e, e) == pytest.approx(1.0)                                                   # the linear law

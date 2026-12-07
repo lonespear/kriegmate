@@ -106,6 +106,12 @@ Lanchester either. Its results are in
 [technical reference §19.4](docs/technical-reference.md#194-what-it-shows), every rate with a
 Wilson interval and a replication count, from `runs/brigade_table.json`.
 
+A brigade goes into a fight with two numbers besides its template: **strength**, how many
+platforms it brings, and **proficiency**, how well its crews and staff use them. Proficiency below 1
+slows aimed fire, fire missions, detection and decisions together; at 1 nothing changes. It is a
+notional stand-in for collective training, for callers that track it
+([technical reference §19.10](docs/technical-reference.md#1910-strength-and-proficiency-att_proficiency-def_proficiency)).
+
 ---
 
 ## Adaptive plans
@@ -452,6 +458,10 @@ Every method below is implemented, unit-tested, and derived in
   no air-defence units (SHORAD is a lethality factor, not a unit). See
   [§15](docs/technical-reference.md#15-known-limits-and-findings) and
   [§19.6](docs/technical-reference.md#196-limits-specific-to-the-brigade-level).
+- Proficiency in the brigade engine is one number that slows four things in step and in
+  proportion. Nothing says training degrades a brigade that evenly. It is there so that "less well
+  trained" can reach more of a fight than hit chance, not as a measurement
+  ([§19.10](docs/technical-reference.md#1910-strength-and-proficiency-att_proficiency-def_proficiency)).
 - Every unit is checked against every enemy each tick, O(N_B × N_R); fine for a company team, not
   for a battalion.
 - OSM multipolygon relations are ignored, so complex woods and courtyards rasterize incompletely.
