@@ -995,6 +995,7 @@ All scripts add the repository root to `sys.path`, so run them from anywhere.
 | `scripts/doe_sobol.py` | design, GP, Sobol for one rung | `--rung 1 --design 60 --reps 600 --out runs/sobol.json` | printed indices + JSON |
 | `scripts/compare_coas.py` | KN selection over the 8 Blue COAs | `--delta 0.03 --alpha 0.05 --n0 100 --plans 3 --red Late --max-n 6000` | printed table |
 | `scripts/adaptive_compare.py` | adaptive plans on and off, Blue-only, Red-only, each drill alone and removed, sensitivity, action–reaction chains, and the COA ranking (20) | `--n 2000 --out runs/adaptive.json [--quick]` | printed table + JSON + manifest |
+| `scripts/proficiency_equivalence.py` | how many platforms a given proficiency is worth, case by case, with the power in *s\** = *e*^*p* (19.10) | `--cases RU:defend RU:attack CN:defend --reps 48 --out runs/proficiency_equivalence.json` | printed table + JSON |
 
 The brigade and entity scripts are also listed in 19.x. Run times measured on a laptop
 (Python 3.13, `requirements-lock.txt`): `convergence.py --reps 1500` about 2 min;
@@ -1010,7 +1011,7 @@ with other runs). Rung 5's entity fit stops after one wave in about 8 minutes wi
 
 **Committed artifacts.** `runs/headline.json`, `runs/convergence.json`,
 `runs/sobol_rung1.json`, `runs/brigade_table.json`, `runs/ladder_rung12/`, `runs/ladder_rung34/`,
-`runs/rung5/`, `runs/adaptive.json` and the matching manifests are committed, and the README and this document cite them. Every other quoted number is marked
+`runs/rung5/`, `runs/adaptive.json`, `runs/proficiency_equivalence.json` and the matching manifests are committed, and the README and this document cite them. Every other quoted number is marked
 **not committed** with the command that regenerates it.
 
 ---
@@ -1073,6 +1074,7 @@ time. Not yet rerun on Windows.
 | `tests/test_app.py` | headless app: load, run, sliders, segmented controls, simultaneous-band toggle, play; multi-plan run; adaptive run with results and playback |
 | `tests/test_brigade.py` | PK derivation ordering, nation catalogs run in the entity engine, force structure with all functional battalions and scaling, brigade engine determinism and force-ratio monotonicity, obstacles depend on engineers, aviation losses bounded, correction loads, coarse OSM rasterizer, every COA and nation pair runs, terrain wrapping, zero-sum LP and bootstrap |
 | `tests/test_app_brigade.py` | headless brigade app: run a pairing, move the playback slider, solve the game |
+| (in `test_brigade.py`) | proficiency 1 reproduces the fight bit for bit, a less proficient defender decides more slowly and loses more, values outside (0, 1] are refused, and the arithmetic of the equivalence script (monotone baseline, inverse lookup, power fit) |
 | (in `test_brigade.py`) | ideal C2 is the zero-latency limit, doctrine runs and logs decision events, Iran carries two lineages and every brigade an HQ, a slowed profile lengthens observed-to-order latency |
 
 Regression policy: when a mechanic changes, `test_duel_monotone_in_red_lethality` and the
@@ -1683,6 +1685,68 @@ the correct behaviour: a study that can support a claim about C2 needs roughly 4
 
 Runtime rose to 1.5–3 s per replication with this layer (per-company Python loops for sectors
 and fratricide); vectorizing them is the first performance item.
+
+
+### 19.10 Strength and proficiency (`att_proficiency`, `def_proficiency`)
+
+A brigade comes to a fight with two numbers beyond its template. **Strength** scales how many
+platforms it brings (`att_strength`, `def_strength`; 19.3). **Proficiency** says how well its crews
+and staff use them. It was added for callers that track a unit's collective training and had been
+forcing it into strength, as if an untrained brigade were only a smaller one.
+
+Proficiency is above 0 and at most 1. At 1 nothing changes: every earlier result is reproduced
+bit for bit (`test_proficiency_is_off_by_default_and_a_less_proficient_brigade_fights_worse`).
+Below 1, four things get worse together, each in proportion. Equipment does not change.
+
+| What | Where in the engine | At proficiency *e* |
+|---|---|---|
+| Aimed fire | shots a minute in the direct-fire exchange; attack aviation's kill chance | × *e* |
+| Fire missions | the chance each minute that a free battery takes a mission; the pause after one | chance × *e*, pause ÷ *e* |
+| Finding the enemy | the detection hazard, and the rate at which shooters acquire what is in front of them | × *e* |
+| Decisions | the decision latency τ of the side's C2 lineages (19.9) | ÷ *e* |
+
+Hit chance for an aimed shot, armor, ranges, obstacles and the plan are untouched.
+
+**What this is and is not.** That the four fall in step, and each in proportion to one number, is
+a modeling choice. No data sits behind it. It is a stand-in that lets a caller ask "what if this
+brigade were less well trained" and get an answer that reaches more of the fight than hit chance.
+A caller decides what proficiency means. One choice is a unit's training score over 0.85, the
+public line for fully trained in Army Regulation 220-1 (2010), table 9-4.
+
+**How many platforms is proficiency worth?** `scripts/proficiency_equivalence.py` measures one
+number against the other. For a case (an adversary and a posture) it runs a full-proficiency U.S.
+armored brigade at strengths 1.0 down to 0.5, then a full-strength one at proficiencies 0.85, 0.7,
+0.55 and 0.4, and for each proficiency finds the strength that gives the same outcome. The
+outcome is the margin (adversary loss share minus U.S. loss share); the share of fights won is
+reported beside it and saturates sooner. It then fits *p* in *s\** = *e*^*p*, with an interval
+from resampling the repetitions. Lanchester's square law, for aimed fire in a simple duel, gives
+*p* = 0.5: crews half as effective are worth 71% as many. His linear law gives 1.
+
+**Result** (`runs/proficiency_equivalence.json`, U.S. armored brigade, 48 fights a point, one
+synthetic ground, seed 0). Each cell is the strength a fully proficient brigade would need to do as
+well, by margin:
+
+| Case | *e* = 0.85 | 0.70 | 0.55 | 0.40 | power *p* | 90% interval |
+|---|---:|---:|---:|---:|---:|---|
+| Defending against a Russian brigade | 0.95 | 0.92 | 0.74 | 0.66 | 0.45 | 0.42 to 0.50 |
+| Two brigades attacking a Russian brigade | 0.88 | 0.73 | 0.67 | ≤ 0.50 | 0.75 | 0.72 to 0.78 |
+| Defending against a Chinese brigade | 0.79 | 0.76 | 0.74 | 0.63 | 0.55 | 0.45 to 0.61 |
+
+Pooled over the three, *p* is 0.58 by margin and 0.48 by share of fights won.
+
+What it says. On the defense, proficiency is worth about what the square law says: crews 40% as
+proficient fight like a brigade at about two thirds strength. On the attack it is worth more, about
+halfway to the linear law, and the last cell is clipped at the weakest baseline run, so 0.75 is a
+floor. That is the direction one would expect: an attack leans harder on finding the enemy and on
+decisions arriving in time, and those are two of the four things proficiency slows.
+
+What it does not say. Three cases, one brigade type, one ground. The baseline curves are steppy at
+48 fights a point (defending against Russia, strengths 0.5 and 0.6 are level, and so are 0.8 and
+0.9), so single cells move by a tenth of strength with the seed; the fitted power is steadier than
+any cell. The intervals resample repetitions only. They carry no doubt about the four
+proportional slowdowns, which is where the real doubt is. And all of it is a property of this
+model with notional parameters. It says what kriegmate does with proficiency, not what training
+is worth to an army.
 
 
 ---
